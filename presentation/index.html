@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Électron Mouvement — Atelier d'électronique universel et léger</title>
+<style>
+:root{--bg:#FFF8EF;--surface:#fff;--text:#1B1B2F;--muted:#5d5a73;--primary:#FF6B2C;--accent:#00A99B;--spark:#E5A200;--magenta:#D6246E;--line:#eadfce;--ok:#1F9D55}
+[data-theme=dark]{--bg:#0B0F1A;--surface:#141B2D;--text:#EAF0FF;--muted:#9aa5c4;--primary:#FF8A4C;--accent:#19E3D1;--spark:#FFD54A;--magenta:#FF4D8D;--line:#24304d;--ok:#4cd388}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav{max-width:1080px;margin:auto;display:flex;align-items:center;gap:6px;padding:8px 16px;overflow-x:auto;scrollbar-width:none}
+nav a{white-space:nowrap;text-decoration:none;color:var(--muted);padding:6px 10px;border-radius:8px;font-size:.9rem}
+nav a:hover{color:var(--text);background:var(--surface)}
+nav .brand{display:flex;gap:8px;align-items:center;color:var(--text);font-weight:700;margin-right:auto}
+nav .brand svg{width:28px;height:28px}
+button.t{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:8px;padding:6px 10px;cursor:pointer}
+section{max-width:1080px;margin:auto;padding:56px 16px 8px}
+h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.08;margin:.2em 0}
+h2{font-size:1.8rem;margin:0 0 .3em}h2 small{color:var(--primary);font-size:.55em;display:block;letter-spacing:.12em;text-transform:uppercase}
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:32px;align-items:center;padding-top:40px}
+.grad{background:linear-gradient(90deg,var(--primary),var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero svg.icon{width:100%;max-width:320px;justify-self:center;filter:drop-shadow(0 20px 40px rgba(214,36,110,.35));animation:f 6s ease-in-out infinite}
+@keyframes f{50%{transform:translateY(-8px)}}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 12px;margin:3px 4px 3px 0;font-size:.85rem;background:var(--surface)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h3{margin:.1em 0 .3em;font-size:1.05rem}.card p{margin:.3em 0;color:var(--muted);font-size:.94rem}
+.rec{border:2px solid var(--primary);position:relative}
+.rec::after{content:"Recommandée";position:absolute;top:-12px;right:14px;background:var(--primary);color:#fff;font-size:.75rem;padding:2px 10px;border-radius:99px;font-weight:700}
+.ok{color:var(--ok)}.no{color:var(--magenta)}
+table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:14px;overflow:hidden;font-size:.92rem}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);font-weight:600}
+.bar{height:10px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--spark))}
+.scroll{overflow-x:auto}
+.tl{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));counter-reset:m}
+.tl .card{counter-increment:m}.tl .card::before{content:"M" counter(m)" ";color:var(--primary);font-weight:800}
+.sw{display:flex;flex-wrap:wrap;gap:8px}.sw span{width:92px;border-radius:12px;padding:30px 6px 6px;font-size:.72rem;color:#111;text-align:center;border:1px solid var(--line)}
+svg text{fill:var(--text);font-size:13px;font-family:inherit}
+footer{max-width:1080px;margin:auto;padding:48px 16px 80px;color:var(--muted);font-size:.9rem}
+@media(max-width:760px){.hero{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A3D"/><stop offset=".55" stop-color="#E8392F"/><stop offset="1" stop-color="#B0166E"/></linearGradient>
+<linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#FFB400"/></linearGradient>
+<symbol id="logo" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="url(#bg)"/><g stroke="#FFF3E0" stroke-width="14" stroke-linecap="round" opacity=".9"><path d="M186 118v36M256 118v36M326 118v36M186 358v36M256 358v36M326 358v36M118 186h36M118 256h36M118 326h36M358 186h36M358 256h36M358 326h36"/></g><rect x="154" y="154" width="204" height="204" rx="30" fill="#17122B"/><g stroke="#19E3D1" stroke-width="9" stroke-linecap="round" fill="none"><path d="M256 340V292M256 292l-44-40M256 292l44-40M212 252l-24-30M300 252l24-30"/></g><g fill="#19E3D1"><circle cx="188" cy="222" r="9"/><circle cx="324" cy="222" r="9"/><circle cx="256" cy="340" r="9"/></g><path d="M276 172L216 268h40l-16 78 64-102h-42z" fill="url(#bolt)"/></symbol>
+</defs></svg>
+
+<header><nav>
+<span class="brand"><svg><use href="#logo"/></svg>Électron Mouvement</span>
+<a href="#licence">Licence</a><a href="#sources">Sources</a><a href="#props">Propositions</a><a href="#archi">Architecture</a><a href="#hw">Matériel</a><a href="#eda">Formats</a><a href="#lite">Afrique-Lite</a><a href="#design">Design</a><a href="#road">Roadmap</a>
+<button class="t" id="th" aria-label="Basculer thème clair/sombre">◐</button>
+</nav></header>
+
+<section class="hero">
+<div>
+<span class="pill">Nom de travail</span>
+<h1><span class="grad">Électron Mouvement</span><br>l'atelier d'électronique qui tient dans la poche.</h1>
+<p>Concevoir, simuler, prototyper — puis <b>piloter du vrai matériel</b>. Hors-ligne, multilingue, extensible, pensé pour la formation en Afrique.</p>
+<span class="pill">React · Android · iOS · Web</span><span class="pill">≤ 300 Ko</span><span class="pill">Mode sombre</span><span class="pill">FR · EN · PT · AR · SW</span>
+</div>
+<svg class="icon" viewBox="0 0 512 512" role="img" aria-label="Icône Électron Mouvement"><use href="#logo"/></svg>
+</section>
+
+<section id="licence">
+<h2><small>01 · Droits</small>A-t-on le droit ?</h2>
+<div class="grid">
+<div class="card"><h3 class="ok">✔ designElectronics</h3><p><b>Licence MIT</b> (© 2026 Nesara Hippla). Modifier, redistribuer, même vendre : autorisé. <b>Condition :</b> garder la notice de copyright. Polices : OFL 1.1.</p><p>Le CLA ne concerne que les contributions envoyées à l'auteur.</p></div>
+<div class="card"><h3 class="no">✖ Robotics Lab</h3><p>Aucune licence visible = tous droits réservés. On s'inspire des <i>idées</i> (cartes 3D, assemblage, missions) sans copier code ni modèles. Contacter l'auteur.</p></div>
+<div class="card"><h3>ℹ Vidéo YouTube</h3><p>« Websites are Goldmines for Electronics Engineers » : seules les métadonnées étaient lisibles. Sert de liste d'intégrations à vérifier une par une.</p></div>
+</div>
+</section>
+
+<section id="sources">
+<h2><small>02 · Analyse</small>Ce que chaque source apporte</h2>
+<div class="scroll"><table>
+<tr><th>Besoin</th><th>designElectronics</th><th>Robotics Lab</th><th>À construire</th></tr>
+<tr><td>Simulation</td><td class="ok">✔ SPICE + Arduino/ESP32</td><td>◐</td><td>étendre</td></tr>
+<tr><td>Schéma / PCB / Gerber</td><td class="ok">✔ + autorouteur, DRC</td><td class="no">✖</td><td>import EDA</td></tr>
+<tr><td>3D / modélisme</td><td class="no">✖</td><td class="ok">✔ (idée)</td><td>three.js lazy</td></tr>
+<tr><td>Matériel réel</td><td class="no">✖</td><td class="no">✖</td><td><b>pont matériel</b></td></tr>
+<tr><td>React mobile/web</td><td class="no">✖ (C++/SDL3)</td><td>JS vanilla</td><td><b>shell React</b></td></tr>
+<tr><td>Hors-ligne &amp; léger</td><td class="ok">✔ fichier .dez</td><td class="ok">✔</td><td>budget strict</td></tr>
+</table></div>
+<p style="color:var(--muted)">Atout caché : le format <code>.dez</code> (JSON) embarque ses pièces → un circuit se partage par USB ou chat. Le projet expose aussi un serveur MCP : pilotable par IA.</p>
+</section>
+
+<section id="props">
+<h2><small>03 · Choix</small>Trois propositions</h2>
+<div class="grid">
+<div class="card"><h3>A · Coque React + moteur WASM</h3><p>Fork compilé en WebAssembly dans une app React/Capacitor.</p><p class="ok">+ MVP en semaines</p><p class="no">− 3–6 Mo, UI canvas non traduisible, 3D/EDA difficiles</p></div>
+<div class="card"><h3>B · Natif SDL3 enrichi</h3><p>On continue en C++.</p><p class="ok">+ performance, déjà mobile</p><p class="no">− pas React, peu de développeurs, i18n pénible</p></div>
+<div class="card rec"><h3>C · Hybride modulaire</h3><p>Noyau TypeScript + shell React + moteurs WASM en plugins chargés à la demande.</p><p class="ok">+ léger, extensible, RTL/i18n, matériel, formats EDA</p><p class="no">− plus d'architecture au départ</p></div>
+</div>
+<h3 style="margin-top:22px">Comparatif (plus c'est long, mieux c'est)</h3>
+<div class="grid" id="bars"></div>
+</section>
+
+<section id="archi">
+<h2><small>04 · Architecture C</small>Un noyau minuscule, des plugins à la demande</h2>
+<div class="card"><svg viewBox="0 0 760 300" width="100%" role="img" aria-label="Schéma d'architecture">
+<rect x="10" y="10" width="740" height="62" rx="14" fill="none" stroke="#FF8A4C" stroke-width="2"/><text x="24" y="36">Shell React · Vite · Capacitor · PWA</text><text x="24" y="58" style="opacity:.7">Thèmes · i18n · navigation · stockage IndexedDB</text>
+<rect x="10" y="92" width="740" height="62" rx="14" fill="none" stroke="#19E3D1" stroke-width="2"/><text x="24" y="118">Noyau TypeScript (~60 Ko) · modèle de circuit JSON compatible .dez</text><text x="24" y="140" style="opacity:.7">Bus d'événements · registre de plugins</text>
+<g stroke-width="2" fill="none"><rect x="10" y="176" width="116" height="110" rx="12" stroke="#FFD54A"/><rect x="138" y="176" width="116" height="110" rx="12" stroke="#FFD54A"/><rect x="266" y="176" width="116" height="110" rx="12" stroke="#FFD54A"/><rect x="394" y="176" width="116" height="110" rx="12" stroke="#FFD54A"/><rect x="522" y="176" width="116" height="110" rx="12" stroke="#FFD54A"/><rect x="650" y="176" width="100" height="110" rx="12" stroke="#FFD54A"/></g>
+<g text-anchor="middle"><text x="68" y="226">SPICE</text><text x="68" y="246" style="opacity:.6">ngspice WASM</text><text x="196" y="226">PCB</text><text x="196" y="246" style="opacity:.6">DRC · Gerber</text><text x="324" y="226">3D</text><text x="324" y="246" style="opacity:.6">three.js</text><text x="452" y="226">Matériel</text><text x="452" y="246" style="opacity:.6">Série·BLE·SCPI</text><text x="580" y="226">Import/Export</text><text x="580" y="246" style="opacity:.6">KiCad·EasyEDA</text><text x="700" y="226">Packs</text><text x="700" y="246" style="opacity:.6">.empack</text></g>
+</svg><p style="color:var(--muted);margin:6px 0 0">Chaque plugin est téléchargé une fois (cybercafé), puis partagé par USB, Bluetooth ou QR.</p></div>
+</section>
+
+<section id="hw">
+<h2><small>05 · Réel</small>Connecter le vrai matériel</h2>
+<div class="grid">
+<div class="card"><h3>🔌 Microcontrôleurs</h3><p>Arduino, ESP32, STM32, RP2040 : série, Firmata, MicroPython, flash esptool/STK500/UF2.</p></div>
+<div class="card"><h3>📈 Oscillo · Générateur · Alim</h3><p>SCPI via USB-TMC ou passerelle LAN. Limites de sécurité et confirmation avant toute sortie.</p></div>
+<div class="card"><h3>🔋 Ampèremètre / multimètre</h3><p>SCPI, BLE, ou capteur INA219 sur ESP32.</p></div>
+<div class="card"><h3>📱 Surprise : le téléphone en oscillo</h3><p>Entrée audio = oscilloscope basse fréquence pour les TP.</p></div>
+<div class="card"><h3>👯 Jumeau numérique</h3><p>Courbe simulée et mesurée superposées, écart signalé.</p></div>
+<div class="card"><h3>🍎 iOS</h3><p>Pas de Web Serial/USB : BLE + passerelle ESP32 Wi-Fi (~3 €).</p></div>
+</div>
+</section>
+
+<section id="eda">
+<h2><small>06 · Compatibilité</small>Dialoguer avec les autres outils</h2>
+<div class="scroll"><table>
+<tr><th>Outil</th><th>Format</th><th>Plan</th></tr>
+<tr><td>KiCad</td><td>.kicad_sch / .kicad_pcb (texte)</td><td class="ok">Lecture + écriture</td></tr>
+<tr><td>EasyEDA</td><td>JSON</td><td class="ok">Import (priorité 1)</td></tr>
+<tr><td>Eagle</td><td>XML</td><td>Import</td></tr>
+<tr><td>Fritzing</td><td>.fzz</td><td>Logique déjà dans la base MIT</td></tr>
+<tr><td>Altium</td><td>binaire propriétaire</td><td class="no">Via Gerber · ODB++ · IPC-2581 · netlist</td></tr>
+</table></div>
+</section>
+
+<section id="lite">
+<h2><small>07 · Afrique-Lite</small>Conçu pour les connexions faibles</h2>
+<div class="grid">
+<div class="card"><h3>Budget de poids</h3><p>Premier chargement</p><div class="bar"><i style="width:15%"></i></div><p>≤ 300 Ko <span style="opacity:.6">(vs 3–6 Mo en A)</span></p></div>
+<div class="card"><h3>PWA hors-ligne</h3><p>Zéro CDN, polices intégrées, reprise de téléchargement.</p></div>
+<div class="card"><h3>Partage sans internet</h3><p>USB, Bluetooth, Nearby Share, QR pour petits circuits.</p></div>
+<div class="card"><h3>Prix locaux</h3><p>BOM en XOF, NGN, KES, GHS… et pièces dispo sur les marchés.</p></div>
+<div class="card"><h3>Mode formateur</h3><p>Specs vivantes ✓/✗ en direct, fiches PDF, parcours LED → IoT, kits solaires.</p></div>
+<div class="card"><h3>Batterie</h3><p>Noir OLED réel, 30 fps, animations coupées en économie de données.</p></div>
+</div>
+</section>
+
+<section id="design">
+<h2><small>08 · Identité</small>Couleurs, langues, thèmes</h2>
+<div class="sw"><span style="background:#FF6B2C">Cuivre</span><span style="background:#19E3D1">Turquoise</span><span style="background:#FFC21A">Or</span><span style="background:#D6246E;color:#fff">Magenta</span><span style="background:#0B0F1A;color:#fff">Nuit</span><span style="background:#FFF8EF">Sable</span></div>
+<p>Langues v1 : <span class="pill">Français</span><span class="pill">English</span><span class="pill">Português</span><span class="pill">العربية (RTL)</span><span class="pill">Kiswahili</span> · v2 : Hausa, Wolof, Yorùbá, Lingala, Amharique.</p>
+</section>
+
+<section id="road">
+<h2><small>09 · Plan</small>Roadmap</h2>
+<div class="tl">
+<div class="card"><b>Fondations</b><p>Shell, thèmes, i18n, budget CI</p></div>
+<div class="card"><b>Schéma + SPICE</b><p>Lecture/écriture .dez</p></div>
+<div class="card"><b>Matériel</b><p>Série, moniteur, flash</p></div>
+<div class="card"><b>EDA</b><p>KiCad, EasyEDA, Gerber</p></div>
+<div class="card"><b>Instruments</b><p>SCPI, jumeau numérique</p></div>
+<div class="card"><b>3D + formation</b><p>Cartes, missions, packs</p></div>
+<div class="card"><b>Stores</b><p>APK, TestFlight, PWA</p></div>
+</div>
+<p style="color:var(--muted)">Risques : iOS sans USB web, poids du WASM SPICE, modèles 3D et leçons à créer nous-mêmes.</p>
+</section>
+
+<footer>
+<p>Basé sur designElectronics (MIT, © Nesara Hippla). Les guides d'installation, d'utilisation et du formateur sont dans le coffre Obsidian <code>Hardware-Tools/vault</code>, avec le graphe Graphify (48 nœuds, 8 communautés).</p>
+<p>Ce document est un plan : le code d'Électron Mouvement n'est pas encore écrit.</p>
+</footer>
+
+<script>
+const D=[["Délai MVP",[3,2,2]],["Poids initial",[1,2,3]],["i18n / RTL",[1,1,3]],["Extensibilité",[1,2,3]],["Matériel réel",[2,2,3]],["Formats EDA",[1,2,3]],["3D / modélisme",[1,1,3]]];
+document.getElementById('bars').innerHTML=D.map(([n,v])=>`<div class="card"><b>${n}</b>${['A','B','C'].map((k,i)=>`<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span style="width:14px">${k}</span><div class="bar" style="flex:1"><i style="width:${v[i]/3*100}%"></i></div></div>`).join('')}</div>`).join('');
+const r=document.documentElement;try{const s=localStorage.getItem('th');if(s)r.dataset.theme=s}catch(e){}
+document.getElementById('th').onclick=()=>{r.dataset.theme=r.dataset.theme=='dark'?'light':'dark';try{localStorage.setItem('th',r.dataset.theme)}catch(e){}};
+</script>
+</body>
+</html>
