@@ -17,6 +17,7 @@ tags: [index, electronmouvement]
 - [[09-Roadmap]] — jalons
 - [[10-IA-et-Communaute]] — assistant IA, packs publiables
 - [[Guide-Installation]] · [[Guide-Utilisation]] · [[Guide-Formateur]] · [[Guide-CEM-PCB]] · [[Guide-Montages-NE555]] · [[Guide-Montage-Relais]]
+- Traductions des guides : Installation ([[Guide-Installation-en|EN]] / [[Guide-Installation-de|DE]] / [[Guide-Installation-ar|AR]]) · Utilisation ([[Guide-Utilisation-en|EN]] / [[Guide-Utilisation-de|DE]] / [[Guide-Utilisation-ar|AR]]) · Formateur ([[Guide-Formateur-en|EN]] / [[Guide-Formateur-de|DE]] / [[Guide-Formateur-ar|AR]]) · CEM ([[Guide-CEM-PCB-en|EN]] / [[Guide-CEM-PCB-de|DE]] / [[Guide-CEM-PCB-ar|AR]]) · NE555 ([[Guide-Montages-NE555-en|EN]] / [[Guide-Montages-NE555-de|DE]] / [[Guide-Montages-NE555-ar|AR]]) · Relais ([[Guide-Montage-Relais-en|EN]] / [[Guide-Montage-Relais-de|DE]] / [[Guide-Montage-Relais-ar|AR]])
 
 ## Décision à prendre
 Choisir parmi [[03-Propositions]] (recommandé : **C « Hybride modulaire »**).
