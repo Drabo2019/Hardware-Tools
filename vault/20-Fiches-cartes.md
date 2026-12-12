@@ -5,7 +5,7 @@ tags: [cartes, pedagogie, formation]
 
 ## Fait
 - Onglet **Cartes** : 9 fiches (Uno, Nano, Mega 2560, ESP32 DevKit V1, NodeMCU ESP8266, Pico, Blue Pill, Raspberry Pi 4, PIC16F877A) et un tableau comparatif (puce, horloge, mémoire, RAM, broches, analogique, sans-fil, logique 3,3/5 V, prix).
-- Chaque fiche : caractéristiques, atouts, pièges, notes sur les broches, premier programme à copier, idées de projets. Texte en français et en anglais (les autres langues retombent sur l'anglais ; l'allemand a les libellés mais pas les textes).
+- Chaque fiche : caractéristiques, atouts, pièges, notes sur les broches, premier programme à copier, idées de projets. Texte en français et en anglais dans `core/boardinfo.ts` ; allemand, portugais, arabe et swahili dans `i18n/bi-*.ts` (textes, mots des caractéristiques, fabricants, commentaires du code), chargés avec la langue. Le quiz écrit aussi le nom de la pièce sur le dessin une fois la réponse trouvée.
 - Bouton « Mettre cette carte sur le schéma » pour les 5 cartes de l'atelier (Uno, ESP32, Pico, Blue Pill, PIC) ; Nano, Mega, NodeMCU et Pi 4 sont des fiches seules.
 - Code : `core/boardinfo.ts` (données), `ui/BoardGuide.tsx` (écran, 8,5 Ko compressé, chargé à la demande). Test : `scripts/test-boardinfo.ts`.
 
