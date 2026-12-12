@@ -19,12 +19,14 @@ const CommunityPanel = lazy(() => import('./ui/CommunityPanel'));
 const DocsPanel = lazy(() => import('./ui/DocsPanel'));
 type Tab = 'home' | 'view' | 'boards' | 'hw' | 'ai' | 'community' | 'modules' | 'docs' | 'about';
 const store = (k: string, v?: string) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* */ } return null; };
+// Appareil modeste : économie de données demandée, 2 Go de mémoire ou moins, ou 2 cœurs ou moins. Le choix de l'utilisateur (bouton ⚡) l'emporte.
+const weakDevice = () => { const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } }; return !!n.connection?.saveData || (n.deviceMemory ?? 8) <= 2 || (n.hardwareConcurrency ?? 8) <= 2; };
 
 export default function App() {
   const [lang, setLang] = useState<Lang>(detectLang);
   const [t, setT] = useState<Dict>(fr);
   const [theme, setTheme] = useState(store('electronmouvement.theme') ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
-  const [lite, setLite] = useState(store('electronmouvement.lite') === '1');
+  const [lite, setLite] = useState(() => { const c = store('electronmouvement.lite'); return c === null ? weakDevice() : c === '1'; });
   const [sym, setSym] = useState(store('electronmouvement.sym') ?? 'iec');
   const [tab, setTab] = useState<Tab>('home');
   // le montage en cours est gardé sur l'appareil
@@ -45,7 +47,7 @@ export default function App() {
   useEffect(() => { loadDict(lang).then(setT); store('electronmouvement.lang', lang); document.documentElement.lang = lang; document.documentElement.dir = RTL.includes(lang) ? 'rtl' : 'ltr'; }, [lang]);
   useEffect(() => { document.documentElement.dataset.theme = theme; store('electronmouvement.theme', theme); }, [theme]);
   useEffect(() => { store('electronmouvement.sym', sym); }, [sym]);
-  useEffect(() => { document.body.classList.toggle('lite', lite); store('electronmouvement.lite', lite ? '1' : '0'); }, [lite]);
+  useEffect(() => { document.body.classList.toggle('lite', lite); }, [lite]);
 
   const [report, setReport] = useState<string[]>([]);
   const openFile = async (f?: File) => {
@@ -84,7 +86,7 @@ export default function App() {
       <select aria-label={t.lang} value={lang} onChange={e => setLang(e.target.value as Lang)} style={{ width: 'auto' }}>{Object.entries(LANGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
       <select aria-label={t.sym} value={sym} onChange={e => setSym(e.target.value)} style={{ width: 'auto' }}><option value="iec">CEI</option><option value="ansi">ANSI</option></select>
       <button aria-label={t.theme} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>◐</button>
-      <button aria-pressed={lite} title={t.lite} onClick={() => setLite(!lite)}>{lite ? '⚡✓' : '⚡'}</button>
+      <button aria-pressed={lite} title={t.lite} onClick={() => { store('electronmouvement.lite', lite ? '0' : '1'); setLite(!lite); }}>{lite ? '⚡✓' : '⚡'}</button>
     </header>
     <nav role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}</nav>
     <main>

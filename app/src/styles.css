@@ -28,6 +28,7 @@ main:has(.home){max-width:1240px}
 .hcta button:hover{transform:translateY(-2px);border-color:var(--primary)}.hcta button.p{background:#c2410c;border-color:#c2410c;box-shadow:0 10px 22px -10px #c2410c}
 .hnote{margin:22px 0 0;font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:8px}.hnote::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
 .hbench{display:flex;flex-direction:column;min-width:0;border-radius:22px;overflow:hidden;background-color:#0d2230;background-image:radial-gradient(70% 60% at 50% 42%,#1d5a6099,transparent 75%),linear-gradient(#9fe8dc12 1px,transparent 1px),linear-gradient(90deg,#9fe8dc12 1px,transparent 1px);background-size:100% 100%,32px 32px,32px 32px;box-shadow:0 24px 48px -28px #0b1a24cc}
+.hflat{flex:1;min-height:0;position:relative}.hflat svg{position:absolute;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px)}
 .hscene{position:relative;flex:1;min-height:0;touch-action:pan-y;cursor:grab;--k:1}.hscene:active{cursor:grabbing}
 .persp{position:absolute;inset:0;perspective:calc(1100px*var(--k))}
 .stage{--rx:54;--ry:-30;position:absolute;left:calc(50% - 200px);top:calc(50% - 130px);width:400px;height:260px;transform-style:preserve-3d;transform:scale3d(var(--k),var(--k),var(--k)) rotateX(calc(var(--rx)*1deg)) rotateZ(calc(var(--ry)*1deg))}
