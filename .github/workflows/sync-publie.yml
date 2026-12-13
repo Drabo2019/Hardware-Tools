@@ -17,12 +17,14 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Jeton d'accès au dépôt publié
+      - name: Clé de déploiement du dépôt publié
         env:
-          TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+          KEY: ${{ secrets.DEPLOY_KEY }}
         run: |
-          if [ -z "$TOKEN" ]; then echo "::error::Secret PUBLISH_TOKEN absent (jeton avec accès en écriture à Drabo2019/electron-mouvement)."; exit 1; fi
-          git config --global url."https://x-access-token:${TOKEN}@github.com/Drabo2019/electron-mouvement.git".insteadOf "https://github.com/Drabo2019/electron-mouvement.git"
+          if [ -z "$KEY" ]; then echo "::error::Secret DEPLOY_KEY absent (clé de déploiement avec écriture sur Drabo2019/electron-mouvement)."; exit 1; fi
+          install -m 600 /dev/null ~/.ssh_deploy_key && printf '%s\n' "$KEY" > ~/.ssh_deploy_key
+          echo "GIT_SSH_COMMAND=ssh -i $HOME/.ssh_deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" >> "$GITHUB_ENV"
+          git config --global url."git@github.com:Drabo2019/electron-mouvement.git".insteadOf "https://github.com/Drabo2019/electron-mouvement.git"
           git config --global user.name "Drabo2019"
           git config --global user.email "Drabo2019@users.noreply.github.com"
       - run: node publish/sync-publie.mjs --push
