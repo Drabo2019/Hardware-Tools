@@ -6,6 +6,7 @@ import { trAr } from '../src/core/errAr';
 import { trDe } from '../src/core/errDe';
 import { trPt } from '../src/core/errPt';
 import { trSw } from '../src/core/errSw';
+import { trEn } from '../src/core/errEn';
 import { DOCS_TITLES } from '../src/ui/docsTitles';
 import { LIB } from '../src/core/library';
 import pt from '../src/i18n/pt';
@@ -54,6 +55,8 @@ for (const f of ['sketch', 'python']) {
     if (!pt.startsWith('Linha 4: ') || /\b(pas|il manque|attendu|n'est|hors|encore|inconnue?|sur|une?|des)\b/.test(pt) || pt === `Ligne 4 : ${raw}`) { bad++; console.log(`✗ erreur sans traduction portugaise (${f}) : ${raw} → ${pt}`); }
     const sw = trSw(`Ligne 4 : ${raw}`);
     if (!sw.startsWith('Mstari 4: ') || /\b(pas|il manque|attendu|n'est|hors|est|encore|inconnue?|sur|une?|des)\b/.test(sw) || sw === `Ligne 4 : ${raw}`) { bad++; console.log(`✗ erreur sans traduction swahilie (${f}) : ${raw} → ${sw}`); }
+    const en = trEn(`Ligne 4 : ${raw}`);
+    if (!en.startsWith('Line 4: ') || /\b(pas|il manque|attendu|n'est|hors|est|encore|inconnue?|sur|une?|des)\b/.test(en) || en === `Ligne 4 : ${raw}`) { bad++; console.log(`✗ erreur sans traduction anglaise (${f}) : ${raw} → ${en}`); }
     const de = trDe(`Ligne 4 : ${raw}`);
     if (!de.startsWith('Zeile 4: ') || /\b(pas|il manque|attendu|n'est|hors|est|encore|inconnue?|sur|une?)\b/.test(de) || de === `Ligne 4 : ${raw}`) { bad++; console.log(`✗ erreur sans traduction allemande (${f}) : ${raw} → ${de}`); }
   }
@@ -74,6 +77,8 @@ for (const f of OTHERS) {
     if (pt === raw && !/^(MicroPython|R1)/.test(raw)) { bad++; console.log(`✗ message sans traduction portugaise (${f}) : ${raw}`); }
     const sw = trSw(raw);
     if (sw === raw && !/^(MicroPython|R1)/.test(raw)) { bad++; console.log(`✗ message sans traduction swahilie (${f}) : ${raw}`); }
+    const en = trEn(raw);
+    if (en === raw && !/^(MicroPython|R1)/.test(raw)) { bad++; console.log(`✗ message sans traduction anglaise (${f}) : ${raw}`); }
     const de = trDe(raw);
     if (de === raw && !/^(MicroPython|R1)/.test(raw)) { bad++; console.log(`✗ message sans traduction allemande (${f}) : ${raw}`); }
   }
