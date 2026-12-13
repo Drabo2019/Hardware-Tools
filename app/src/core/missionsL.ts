@@ -1,4 +1,5 @@
-// Cartes de mission traduites (portugais, swahili). Les étapes suivent l'ordre de MISSIONS : [texte, aide?].
+import { MORE_L, MORE_START } from './missionsL2';
+// Cartes de mission traduites (portugais, swahili ; anglais, allemand, arabe dans missionsL2.ts). Les étapes suivent l'ordre de MISSIONS : [texte, aide?].
 // Le français reste dans missions.ts ; les autres langues retombent sur lui.
 export interface MissionL { goal: string; steps: [string, string?][]; quiz: { q: string; options: string[]; why: string } }
 
@@ -142,12 +143,13 @@ const sw = (() => {
   return m;
 })();
 
-export const MISSIONS_L: Record<string, Record<string, MissionL>> = { pt, sw };
+export const MISSIONS_L: Record<string, Record<string, MissionL>> = { ...MORE_L, pt, sw };
 
 // Circuit de départ : titre, notes et, pour les missions de programmation, la consigne en tête du programme.
 // [titre, notes?, consigne du programme?] — dans l'ordre de missions.ts, mêmes ids.
 type Start = [string, string?, string?];
 const START: Record<string, Record<string, Start>> = {
+  ...MORE_START,
   pt: {
     led: ['Missão: acender um LED'],
     button: ['Missão: comandar o LED', 'O LED está sempre aceso. Adicione um botão para o comandar.'],
