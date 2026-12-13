@@ -10,5 +10,5 @@ const TITLES_L: Record<string, Record<keyof typeof TITLES, string>> = {
 };
 export const missionTitle = (id: keyof typeof TITLES, lang: string) => TITLES_L[lang]?.[id] ?? TITLES[id];
 export const RELAY_NAME: Record<string, string> = { pt: 'Relé', sw: 'Relei' };
-export interface MissionState { id: string; setView: (v: View) => void; quit: () => void; start: (id: string) => void; win: (id: string) => void }
+export interface MissionState { id: string; lang: string; setView: (v: View) => void; quit: () => void; start: (id: string) => void; win: (id: string) => void }
 export const MissionCtx = createContext<MissionState | null>(null);

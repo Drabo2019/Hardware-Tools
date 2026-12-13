@@ -86,7 +86,7 @@ export default function App() {
     const m = (await import('./core/missions')).MISSIONS.find(x => x.id === id); if (!m) return;
     setReport([]); setError(''); load(m.start(), m.id); setView(m.view);
   };
-  const state = mission ? { id: mission, setView, quit: () => setMission(''), start: startMission, win: (id: string) => setWon(w => w.includes(id) ? w : [...w, id]) } : null;
+  const state = mission ? { id: mission, lang, setView, quit: () => setMission(''), start: startMission, win: (id: string) => setWon(w => w.includes(id) ? w : [...w, id]) } : null;
   const tabs: [Tab, string][] = [['home', t.tab_home], ['view', t.tab_view], ['boards', t.tab_boards], ['hw', t.tab_hw], ['ai', t.tab_ai], ['community', t.tab_community], ['modules', t.tab_modules], ['docs', DOCS_LABEL[lang]], ['about', t.tab_about]];
 
   return (<>
