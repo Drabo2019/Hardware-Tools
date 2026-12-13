@@ -9,6 +9,7 @@ import fr from './i18n/fr';
 import { xt } from './ui/xt';
 import { DOCS_LABEL } from './ui/docsLabels';
 import { MissionCtx, TITLES, missionTitle, RELAY_NAME } from './ui/missionContext';
+import { tr } from './core/errLang';
 
 const Editor = lazy(() => import('./ui/Editor'));
 const Home = lazy(() => import('./ui/Home'));
@@ -113,8 +114,8 @@ export default function App() {
           {prev && <button onClick={() => { load(prev); setPrev(null); }}>↶ {t.prev_circuit}</button>}
           <span className="meta">{circuit.title} · {circuit.parts.length} {t.parts} · {circuit.wires.filter(w => w.view === view).length} {t.wires}</span>
         </div>
-        {error && <p className="err" role="alert">{error}</p>}
-        {report.length > 0 && <div className="card" role="status">{report.map((w, i) => <p key={i} className={i ? "warn" : ""} style={{ margin: "2px 0" }}>{i ? "⚠ " : "✓ "}{w}</p>)}</div>}
+        {error && <p className="err" role="alert">{tr(error)}</p>}
+        {report.length > 0 && <div className="card" role="status">{report.map((w, i) => <p key={i} className={i ? "warn" : ""} style={{ margin: "2px 0" }}>{i ? "⚠ " : "✓ "}{tr(w)}</p>)}</div>}
         <MissionCtx.Provider value={state}>
         {view === 'schematic' ? <Suspense fallback={<p>…</p>}><Editor key={loaded} t={t} circuit={circuit} setCircuit={c => setCircuit(c, 'schematic')} iec={sym === 'iec'} /></Suspense> : view === 'breadboard' ? <Suspense fallback={<p>…</p>}><Breadboard key={loaded} t={t} circuit={circuit} setCircuit={c => setCircuit(c, 'breadboard')} /></Suspense> : view === 'pcb' ? <Suspense fallback={<p>…</p>}><Pcb key={loaded} t={t} lang={lang} auto={syncNow} circuit={circuit} setCircuit={c => setCircuit(c, 'pcb')} /></Suspense> : view === 'enclosure' ? <Suspense fallback={<p>…</p>}><Enclosure key={loaded} t={t} lang={lang} circuit={circuit} setCircuit={c => setCircuit(c, 'pcb')} /></Suspense> : null}
         </MissionCtx.Provider>

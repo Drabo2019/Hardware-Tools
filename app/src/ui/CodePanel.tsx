@@ -9,6 +9,7 @@ import type { Dict } from '../i18n';
 import CodeAssist from './CodeAssist';
 import RealChip from './RealChip';
 import WebPage from './WebPage';
+import { tr } from '../core/errLang';
 
 const save = (name: string, data: BlobPart, type: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click(); URL.revokeObjectURL(a.href); };
 
@@ -61,7 +62,7 @@ export default function CodePanel({ t, circuit, setCircuit, apply, serial, error
       <button onClick={() => save(file, code, 'text/plain')}>⬇ {py ? 'main.py' : noSim ? 'main.c' : '.ino'}</button>
       {onWokwi && <button onClick={wokwi}>⬇ {t.code_wokwi}</button>}
     </div>
-    {note.map(w => <p key={w} className="warn">⚠ {w}</p>)}
+    {note.map(w => <p key={w} className="warn">⚠ {tr(w)}</p>)}
     <p className="hint">{noSim ? t.code_note_pic : real ? t.code_note_real : py ? t.code_note_py : t.code_note}</p>
     {board.type === 'stm32' && <p className="hint">{t.stm_note}</p>}
   </div>;

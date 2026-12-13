@@ -7,6 +7,7 @@ import { FOOT, TRACK_W, mountHoles, pcbKey, VIA_D, VIA_DRILL, autoPlace, autoRou
 import { cemCheck } from '../core/cem';
 import type { Dict } from '../i18n';
 import { NextStep, Project, useKeys, useZoom } from './bench';
+import { tr } from '../core/errLang';
 
 type Pt = [number, number];
 const g = (n: number, s: number) => Math.round(n / s) * s;
@@ -118,7 +119,7 @@ export default function Pcb({ t, lang, auto, circuit, setCircuit }: { t: Dict; l
     <NextStep t={t} circuit={circuit} view="pcb" run={a => a === 'place' ? place() : a === 'route' ? route() : a === 'drc' ? doDrc() : gerber()} />
     {selPart && <div className="card"><div className="row"><strong>{selPart.label}</strong><button onClick={() => rotate(selPart.id)}>⟳ {t.ed_rotate}</button><button aria-pressed={!!selPart.views.pcb?.flip} onClick={() => flip(selPart.id)}>⇋ {t.pcb_flip}</button><button onClick={del}>🗑 {t.ed_delete}</button></div></div>}
     {(sel?.k === 'wire' || sel?.k === 'via') && <div className="card"><button onClick={del}>🗑 {t.ed_delete}</button></div>}
-    {msgs && <div className="card" role="status">{msgs.map((x, i) => <p key={i} className={x.ok ? '' : 'warn'} style={{ margin: '2px 0' }}>{x.ok ? '✓ ' : '⚠ '}{x.m}</p>)}</div>}
+    {msgs && <div className="card" role="status">{msgs.map((x, i) => <p key={i} className={x.ok ? '' : 'warn'} style={{ margin: '2px 0' }}>{x.ok ? '✓ ' : '⚠ '}{tr(x.m)}</p>)}</div>}
     {!sel && <Project t={t} circuit={circuit} setCircuit={setCircuit} />}
     {circuit.parts.some(p => p.type === 'relay') && <p className="warn" style={{ margin: '4px 0' }}>⚠ {t.pcb_mains}</p>}
     <p className="hint">{t.pcb_note}</p>

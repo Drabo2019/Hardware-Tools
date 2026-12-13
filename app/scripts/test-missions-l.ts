@@ -49,5 +49,20 @@ for (const f of ['sketch', 'python']) {
     if (!out.startsWith('السطر 4 : ') || !/[\u0600-\u06FF]/.test(out.slice(10)) || /\b(pas|il manque|attendu|n'est|hors|est)\b/.test(out)) { bad++; console.log(`✗ erreur sans traduction arabe (${f}) : ${raw} → ${out}`); }
   }
 }
+// Autres messages (fichiers, modules, carte, IA, import/export, simulation, DRC, plaque) : même exigence.
+const OTHERS = ['ai/assistant', 'community/pack', 'core/catalog', 'core/engines', 'core/firmware', 'core/modules', 'core/wokwi', 'core/pcb', 'core/breadboard', 'export/kicad',
+  'import/kicad', 'import/sexpr', 'modules/easyeda', 'hw/flash', 'hw/session', 'hw/transports', 'sim/solver', 'sim/index', 'sim/netlist'];
+let others = 0;
+for (const f of OTHERS) {
+  const src = readFileSync(`src/${f}.ts`, 'utf8');
+  for (const m of src.matchAll(/(?:new Error|warnings\.push|out\.push)\(((?:`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"))/g)) {
+    const raw = m[1].slice(1, -1).replace(/\\'/g, "'").replace(/\$\{[^}]*\}/g, (x) => /length|status|toFixed|\*|counts|skipped|added|max|\bn\b|pinsAbs|want|\bv\b/.test(x) ? '5' : 'R1');
+    if (!/ /.test(raw) || /^\s*\(/.test(raw) || /^(pin inconnue|à venir|R1 Reçu|MicroPython)/.test(raw) || /( |\(|: )$/.test(raw)) continue;
+    others++;
+    const out = trAr(raw);
+    if (out === raw || !/[\u0600-\u06FF]/.test(out)) { bad++; console.log(`✗ message sans traduction arabe (${f}) : ${raw}`); }
+  }
+}
+console.log(`  ${others} autres messages vérifiés`);
 if (bad) process.exit(1);
 console.log('✓ missions pt/sw cohérentes avec le français');
