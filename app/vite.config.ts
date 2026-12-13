@@ -27,9 +27,9 @@ export default defineConfig({
           { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,json,txt}'], globIgnores: ['modules/*.js', 'catalog/*.json', 'docs/*.js'],
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,json,txt}'], globIgnores: ['modules/*.js', 'catalog/*.json', 'docs/*.js', 'assets/Pcb3D-*.js', 'assets/Enclosure-*.js', 'assets/stage-*.js', 'assets/GLTFExporter-*.js'],
         // MicroPython (pour l'émulation) et catalogue de puces (17 Ko) : téléchargés au premier usage, puis disponibles hors ligne
-        runtimeCaching: [{ urlPattern: /\/docs\/[^/]+\.js$/, handler: 'CacheFirst', options: { cacheName: 'docs' } }, { urlPattern: /\.uf2$/, handler: 'CacheFirst' }, { urlPattern: /catalog\/parts\.json$/, handler: 'CacheFirst' }] },
+        runtimeCaching: [{ urlPattern: /\/assets\/(Pcb3D|Enclosure|stage|GLTFExporter)-[^/]+\.js$/, handler: 'CacheFirst', options: { cacheName: 'three' } }, { urlPattern: /\/docs\/[^/]+\.js$/, handler: 'CacheFirst', options: { cacheName: 'docs' } }, { urlPattern: /\.uf2$/, handler: 'CacheFirst' }, { urlPattern: /catalog\/parts\.json$/, handler: 'CacheFirst' }] },
     })]),
   ],
   build: { target: 'es2020', chunkSizeWarningLimit: 300, rollupOptions: { output: { chunkFileNames: c => (c.moduleIds.at(-1) ?? '').includes('.md') ? 'docs/[name]-[hash].js' : 'assets/[name]-[hash].js' } } },

@@ -140,7 +140,7 @@ export default function Editor({ t, circuit, setCircuit, iec }: { t: Dict; circu
       <defs><pattern id="g" width={100} height={100} patternUnits="userSpaceOnUse"><circle cx={0} cy={0} r={5} fill="var(--line)" /></pattern></defs>
       <rect x={-5000} y={-5000} width={10000} height={10000} fill="url(#g)" />
       {circuit.wires.filter(w => w.view === 'schematic').map(w => { const pts = wirePts(w).map(p => p.join(',')).join(' '); const s = sel?.k === 'wire' && sel.id === w.id; return <g key={w.id} onPointerDown={e => { e.stopPropagation(); setSel({ k: 'wire', id: w.id }); }}>
-        <polyline points={pts} fill="none" stroke="transparent" strokeWidth={90} /><polyline points={pts} fill="none" stroke={s ? 'var(--primary)' : 'var(--accent)'} strokeWidth={14} strokeLinecap="round" strokeLinejoin="round" /></g>; })}
+        <polyline points={pts} fill="none" stroke="transparent" strokeWidth={90} /><polyline points={pts} fill="none" stroke={s ? 'var(--primary)' : 'var(--accent)'} strokeWidth={14} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={w.gen === 'bb' ? '45 30' : undefined} /></g>; })}
       {circuit.parts.map(p => { const v = p.views.schematic; if (!v) return null; const d = LIB[p.type]; const cur = r?.sol.iElem[p.label] ?? 0; const s = sel?.k === 'part' && sel.id === p.id; const board = d?.kind === 'M'; const tall = d?.kind === 'X'; const angle = res?.servos?.[p.id] ?? 90;
         return <g key={p.id}>
           <g transform={`translate(${v.at[0]} ${v.at[1]}) rotate(${v.rot ?? 0})`} onPointerDown={e => down(e, p)} style={{ cursor: 'grab' }}>

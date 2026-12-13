@@ -2,14 +2,17 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { BOARDS } from './core/boards';
 import { addPart, parseDez, serialize, type Circuit, type View } from './core/circuit';
 import { sample } from './core/sample';
+import { sync } from './core/sync';
 import { detectLang, LANGS, loadDict, RTL, type Dict, type Lang } from './i18n';
 import fr from './i18n/fr';
+import { xt } from './ui/xt';
 import { DOCS_LABEL } from './ui/docsLabels';
 import { MissionCtx, TITLES } from './ui/missionContext';
 
 const Editor = lazy(() => import('./ui/Editor'));
 const Home = lazy(() => import('./ui/Home'));
 const Pcb = lazy(() => import('./ui/Pcb'));
+const Enclosure = lazy(() => import('./ui/Enclosure'));
 const Breadboard = lazy(() => import('./ui/Breadboard'));
 const BoardGuide = lazy(() => import('./ui/BoardGuide'));
 const HardwarePanel = lazy(() => import('./ui/HardwarePanel'));
@@ -30,18 +33,24 @@ export default function App() {
   const [sym, setSym] = useState(store('electronmouvement.sym') ?? 'iec');
   const [tab, setTab] = useState<Tab>('home');
   // le montage en cours est gardé sur l'appareil
-  const [circuit, setCircuit] = useState<Circuit>(() => { try { return parseDez(store('electronmouvement.circuit')!); } catch { return sample; } });
+  const [circuit, setRaw] = useState<Circuit>(() => { try { return parseDez(store('electronmouvement.circuit')!); } catch { return sample; } });
+  // synchro des vues : suspendue pendant les missions qui enseignent justement le placement à la main
+  const [autoSync, setAutoSync] = useState(store('electronmouvement.sync') !== '0');
+  const [mission, setMission] = useState(store('electronmouvement.mission') || '');
+  const syncFor = (m: string) => autoSync && m !== 'breadboard' && m !== 'pcb'; const syncNow = syncFor(mission);
+  const setCircuit = (c: Circuit, from: View = 'schematic') => setRaw(syncNow ? sync(c, from) : c);
+  useEffect(() => { store('electronmouvement.sync', autoSync ? '1' : '0'); }, [autoSync]);
+  useEffect(() => { if (syncNow) setRaw(c => sync(c, 'schematic')); }, [syncNow]);
   const [prev, setPrev] = useState<Circuit | null>(() => { try { return parseDez(store('electronmouvement.prev')!); } catch { return null; } });
   const [loaded, setLoaded] = useState(0);
-  const [mission, setMission] = useState(store('electronmouvement.mission') || '');
   const [won, setWon] = useState(() => (store('electronmouvement.won') ?? '').split(',').filter(Boolean));
   useEffect(() => { store('electronmouvement.circuit', serialize(circuit)); }, [circuit]);
   useEffect(() => { store('electronmouvement.prev', prev ? serialize(prev) : ''); }, [prev]);
   useEffect(() => { store('electronmouvement.mission', mission); }, [mission]);
   useEffect(() => { store('electronmouvement.won', won.join(',')); }, [won]);
   // d'une mission à l'autre, le « montage précédent » reste celui de l'utilisateur
-  const load = (c: Circuit, next = '') => { if (!(mission && next)) setPrev(circuit); setCircuit(c); setMission(next); setLoaded(n => n + 1); };
-  const [view, setView] = useState<View>('schematic');
+  const load = (c: Circuit, next = '') => { if (!(mission && next)) setPrev(circuit); setRaw(syncFor(next) ? sync(c, 'schematic') : c); setMission(next); setLoaded(n => n + 1); };
+  const [view, setView] = useState<View | 'enclosure'>('schematic');
   const [error, setError] = useState('');
 
   useEffect(() => { loadDict(lang).then(setT); store('electronmouvement.lang', lang); document.documentElement.lang = lang; document.documentElement.dir = RTL.includes(lang) ? 'rtl' : 'ltr'; }, [lang]);
@@ -94,10 +103,11 @@ export default function App() {
       {tab === 'boards' && <Suspense fallback={<p>…</p>}><BoardGuide t={t} lang={lang} use={type => { setCircuit(addPart(circuit, type, (BOARDS[type]?.prefix ?? 'U') + (circuit.parts.filter(p => p.type === type).length + 1))); setView('schematic'); setTab('view'); }} /></Suspense>}
       {tab === 'view' && <>
         <div className="appbar">
-          <div className="views" role="group" aria-label={t.view}>{([['breadboard', t.view_breadboard], ['schematic', t.view_schematic], ['pcb', t.view_pcb]] as const).map(([v, l]) => <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{l}</button>)}</div>
+          <div className="views" role="group" aria-label={t.view}>{([['breadboard', t.view_breadboard], ['schematic', t.view_schematic], ['pcb', t.view_pcb], ['enclosure', xt(lang).enc]] as const).map(([v, l]) => <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{l}</button>)}</div>
           <select aria-label={t.examples} value="" onChange={e => example(e.target.value)}><option value="">{t.examples}…</option><option value="led">LED</option><option value="555">NE555</option><option value="relay">Relais</option><option value="esp32">ESP32</option><option value="new">+ {t.new_circuit}</option></select>
           <select aria-label={t.missions} value="" onChange={e => startMission(e.target.value)}><option value="">{t.missions}{won.length ? ` (${won.length}/${Object.keys(TITLES).length})` : ''}…</option>{Object.entries(TITLES).map(([k, v], i) => <option key={k} value={k}>{won.includes(k) ? '✓' : `${i + 1}.`} {v}</option>)}</select>
           <label className="file"><input type="file" accept=".dez,.json,.kicad_sch" hidden onChange={e => { openFile(e.target.files?.[0]); e.target.value = ''; }} /><span role="button" tabIndex={0}>{t.open}</span></label>
+          <button aria-pressed={autoSync} title={xt(lang).sync_hint} onClick={() => setAutoSync(!autoSync)}>{autoSync ? '🔗 ' : '⛓ '}{xt(lang).sync}</button>
           <button onClick={save}>{t.save}</button>
           {prev && <button onClick={() => { load(prev); setPrev(null); }}>↶ {t.prev_circuit}</button>}
           <span className="meta">{circuit.title} · {circuit.parts.length} {t.parts} · {circuit.wires.filter(w => w.view === view).length} {t.wires}</span>
@@ -105,7 +115,7 @@ export default function App() {
         {error && <p className="err" role="alert">{error}</p>}
         {report.length > 0 && <div className="card" role="status">{report.map((w, i) => <p key={i} className={i ? "warn" : ""} style={{ margin: "2px 0" }}>{i ? "⚠ " : "✓ "}{w}</p>)}</div>}
         <MissionCtx.Provider value={state}>
-        {view === 'schematic' ? <Suspense fallback={<p>…</p>}><Editor key={loaded} t={t} circuit={circuit} setCircuit={setCircuit} iec={sym === 'iec'} /></Suspense> : view === 'breadboard' ? <Suspense fallback={<p>…</p>}><Breadboard key={loaded} t={t} circuit={circuit} setCircuit={setCircuit} /></Suspense> : view === 'pcb' ? <Suspense fallback={<p>…</p>}><Pcb key={loaded} t={t} circuit={circuit} setCircuit={setCircuit} /></Suspense> : null}
+        {view === 'schematic' ? <Suspense fallback={<p>…</p>}><Editor key={loaded} t={t} circuit={circuit} setCircuit={c => setCircuit(c, 'schematic')} iec={sym === 'iec'} /></Suspense> : view === 'breadboard' ? <Suspense fallback={<p>…</p>}><Breadboard key={loaded} t={t} circuit={circuit} setCircuit={c => setCircuit(c, 'breadboard')} /></Suspense> : view === 'pcb' ? <Suspense fallback={<p>…</p>}><Pcb key={loaded} t={t} lang={lang} auto={syncNow} circuit={circuit} setCircuit={c => setCircuit(c, 'pcb')} /></Suspense> : view === 'enclosure' ? <Suspense fallback={<p>…</p>}><Enclosure key={loaded} t={t} lang={lang} circuit={circuit} setCircuit={c => setCircuit(c, 'pcb')} /></Suspense> : null}
         </MissionCtx.Provider>
       </>}
       <Suspense fallback={<p>…</p>}>
