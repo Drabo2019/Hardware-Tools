@@ -1,5 +1,6 @@
 // Cartes de mission traduites (anglais, allemand, arabe). Même structure que missionsL.ts : [texte, aide?] dans l'ordre de MISSIONS.
 import type { MissionL } from './missionsL';
+import { es, esStart } from './missionsL3';
 
 type Start = [string, string?, string?];
 const en = (() => {
@@ -212,9 +213,10 @@ const ar = (() => {
   return m;
 })();
 
-export const MORE_L: Record<string, Record<string, MissionL>> = { en, de, ar };
+export const MORE_L: Record<string, Record<string, MissionL>> = { en, de, ar, es };
 
 export const MORE_START: Record<string, Record<string, Start>> = {
+  es: esStart,
   en: {
     led: ['Mission: light an LED'],
     button: ['Mission: control the LED', 'The LED is always on. Add a button to control it.'],

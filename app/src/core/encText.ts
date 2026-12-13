@@ -103,7 +103,24 @@ const sw: D = {
   scad1: 'Kasha «{0}»: imetengenezwa na Électron Mouvement. Kipimo: mm. Fungua kwa OpenSCAD (F6 kukokotoa, kisha hamisha kama STL).', scad2: 'Ubao {0} × {1} mm, kasha {2} × {3} × {4} mm.', scad3: 'Wakati wa kuchapisha, kifuniko kinapinduliwa (upande bapa kwenye meza).',
   mat_resin: 'resini',
 };
-const ALL: Record<Lang, D> = { fr, en, de, pt, ar, sw };
+const es: D = {
+  title: 'Hoja de fabricación — caja «{0}»', gen: 'Generado por Électron Mouvement. Todas las cotas están en milímetros.',
+  h_dims: 'Dimensiones', c_el: 'Elemento', c_val: 'Valor', r_pcb: 'Placa de circuito impreso', pcb_val: '{0} × {1} mm, 1,6 mm de grosor, {2}', holes_yes: '4 taladros de fijación M3 (Ø 3,2 mm) en las esquinas', holes_no: '**sin taladros de fijación**',
+  r_top: 'Componentes sobre la placa', v_top: '{0} mm como máximo', r_bot: 'Patillas y componentes bajo la placa', r_cav: 'Cavidad interior', r_out: 'Caja completa', r_wall: 'Paredes / fondo / tapa', r_gap: 'Holgura entre placa y pared', v_gap: '{0} mm (X), {1} mm (Y)',
+  r_stand: 'Separadores de la placa', v_stand: 'altura {0} mm, Ø 6 mm, agujero guía Ø {1} mm', r_rad: 'Radio de las esquinas',
+  h_mount: 'Montaje', m1: 'Apoya la placa sobre los {0} separadores (taladros de fijación alineados con los agujeros guía).', m2: 'Coloca la tapa: las columnas aprietan la placa y el reborde encaja en la base.',
+  m3: 'Atornilla {0} tornillos de {1} × {2} mm (cabeza cilíndrica o abombada, Ø de cabeza ≤ {3} mm) a través de la tapa y la placa hasta los separadores (tornillos para plástico o rosca directa).',
+  h_open: 'Aberturas', o_cols: 'Referencia | Cara | Forma | Posición | Tamaño', o_round: 'redonda', o_rect: 'rectangular', o_none: 'Ninguna.',
+  h_print: 'Impresión 3D', p_mat: 'Material: {0}. Boquilla de 0,4 mm, altura de capa de 0,2 mm, 3 perímetros, relleno del 20 %, sin soportes.', p_base: 'Base: imprimir con el fondo sobre la cama.', p_lid: 'Tapa: imprimir **boca abajo** (cara plana sobre la cama, columnas hacia arriba).',
+  p_comp: 'Compensación: holgura de encaje de 0,25 mm; ajústala si tu impresora es muy precisa o muy holgada.', p_est: 'Material estimado: base {0} cm³ + tapa {1} cm³ (macizo); con relleno del 20 % y 3 paredes, unos {2} g de {3}.',
+  h_files: 'Archivos suministrados', f_stl: '`*.stl`: base, tapa, bandeja de impresión (tapa boca abajo).', f_3mf: '`*.3mf`: base y tapa en un solo archivo, unidades en mm.', f_scad: '`*.scad`: versión paramétrica para OpenSCAD.',
+  f_svg: '`*-plans.svg`: planos acotados (planta, alzado, perfil).', f_dxf: '`*-gabarits.dxf`: seis paneles planos, contornos y aberturas (corte láser / fresado).', warn: 'Comprueba las cotas con la placa real antes de imprimir: los modelos 3D de los componentes son orientativos.',
+  face_top: 'Superior (tapa)', face_bottom: 'Inferior (fondo)', face_front: 'Frontal', face_back: 'Trasera', face_left: 'Lado izquierdo', face_right: 'Lado derecho',
+  svg_title: '{0} — planos (mm)', svg_def: 'Caja',
+  scad1: 'Caja «{0}»: generada por Électron Mouvement. Unidades: mm. Ábrela con OpenSCAD (F6 para calcular, luego exportar a STL).', scad2: 'Placa {0} × {1} mm, caja {2} × {3} × {4} mm.', scad3: 'Para imprimir, la tapa se da la vuelta (cara plana sobre la cama).',
+  mat_resin: 'resina',
+};
+const ALL: Record<Lang, D> = { fr, en, de, pt, ar, sw, es };
 /** Texte exporté `k` dans la langue `lang`, `{0}`, `{1}`… remplacés par les arguments. */
 export const et = (lang: Lang, k: string, ...a: (string | number)[]): string => (ALL[lang]?.[k] ?? en[k] ?? fr[k] ?? k).replace(/\{(\d)\}/g, (_, i) => String(a[+i]));
 /** Nom d'une matière d'impression dans la langue de l'interface (seule « résine » se traduit). */

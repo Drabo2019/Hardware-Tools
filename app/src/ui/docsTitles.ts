@@ -54,4 +54,13 @@ export const DOCS_TITLES: Partial<Record<string, Record<string, string>>> = {
     'Guide-CEM-PCB': 'Mwongozo wa EMC na PCB', 'Guide-Formateur': 'Mwongozo wa mkufunzi', 'Guide-Installation': 'Mwongozo wa usakinishaji', 'Guide-Montage-Relais': 'Mwongozo wa kuunganisha relei',
     'Guide-Montages-NE555': 'Mwongozo wa mizunguko ya NE555', 'Guide-Publication-Stores': 'Mwongozo wa uchapishaji kwenye maduka', 'Guide-Utilisation': 'Mwongozo wa matumizi',
   },
+  es: {
+    '00-Index': 'Índice', '01-Licences-et-droits': 'Licencias y derechos', '02-Analyse-sources': 'Análisis de las fuentes', '03-Propositions': 'Propuestas', '04-Architecture': 'Arquitectura',
+    '05-Materiel-et-protocoles': 'Hardware y protocolos', '06-Formats-EDA': 'Formatos EDA', '07-Afrique-Lite': 'Africa-Lite', '08-Design-et-Marque': 'Diseño y marca', '09-Roadmap': 'Hoja de ruta',
+    '10-IA-et-Communaute': 'IA y comunidad', '11-Sprint1-Schema-SPICE': 'Sprint 1: Esquema y SPICE', '12-Sprint2-Pont-materiel': 'Sprint 2: Puente con el hardware', '13-Sprint3-Import-KiCad': 'Sprint 3: Importación de KiCad',
+    '14-Sprint4-Modules-Export': 'Sprint 4: Módulos y exportación', '15-Sprint5-Plaque-et-Accueil-3D': 'Sprint 5: Placa de pruebas e inicio 3D', '16-Sprint6-Editeur-PCB': 'Sprint 6: Editor de PCB',
+    '17-Etabli': 'El banco de trabajo', '18-Cartes-et-code': 'Placas y código', '19-Catalogue-de-brochages': 'Catálogo de patillajes', '20-Fiches-cartes': 'Fichas de placas',
+    'Guide-CEM-PCB': 'Guía de CEM y PCB', 'Guide-Formateur': 'Guía del formador', 'Guide-Installation': 'Guía de instalación', 'Guide-Montage-Relais': 'Guía de montaje del relé',
+    'Guide-Montages-NE555': 'Guía de montajes con NE555', 'Guide-Publication-Stores': 'Guía de publicación en tiendas', 'Guide-Utilisation': 'Guía de uso',
+  },
 };

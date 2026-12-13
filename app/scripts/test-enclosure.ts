@@ -31,7 +31,7 @@ for (const [name, mk] of [['555', sample555], ['relais', sampleRelay]] as const)
 {
   let c = sync(sample555(), 'schematic'); c = { ...c, board: { ...(c.board as object), holes: true } as never };
   const p = { ...encOf(c), material: 'resin' as const }; const fr = datasheet(c, p, { tray: 3, lid: 4 }, 'fr');
-  for (const l of ['fr', 'en', 'de', 'pt', 'ar', 'sw'] as Lang[]) {
+  for (const l of ['fr', 'en', 'de', 'pt', 'ar', 'sw', 'es'] as Lang[]) {
     const out = { fiche: datasheet(c, p, { tray: 3, lid: 4 }, l), scad: scad(c, p, l), svg: planSvg(c, p, l) };
     for (const [k, v] of Object.entries(out)) { assert.ok(!/\{\d\}/.test(v), l + ' ' + k + ' : marqueur {n} oublié'); assert.ok(!/undefined|NaN/.test(v), l + ' ' + k + ' : undefined/NaN'); }
     assert.match(out.scad, /module base/); assert.match(out.svg, /<svg/); assert.ok(out.fiche.includes(matName(l, 'resin')), l + ' : matière traduite');

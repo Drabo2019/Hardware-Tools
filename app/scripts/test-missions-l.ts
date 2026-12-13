@@ -7,6 +7,7 @@ import { trDe } from '../src/core/errDe';
 import { trPt } from '../src/core/errPt';
 import { trSw } from '../src/core/errSw';
 import { trEn } from '../src/core/errEn';
+import { trEs } from '../src/core/errEs';
 import { DOCS_TITLES } from '../src/ui/docsTitles';
 import { LIB } from '../src/core/library';
 import pt from '../src/i18n/pt';
@@ -14,6 +15,7 @@ import sw from '../src/i18n/sw';
 import en from '../src/i18n/en';
 import de from '../src/i18n/de';
 import ar from '../src/i18n/ar';
+import es from '../src/i18n/es';
 import fr from '../src/i18n/fr';
 let bad = 0;
 for (const [lang, all] of Object.entries(MISSIONS_L)) for (const m of MISSIONS) {
@@ -35,14 +37,14 @@ for (const lang of Object.keys(MISSIONS_L)) for (const m of MISSIONS) {
 }
 // noms du catalogue : mêmes pièces dans les six langues, toutes connues de la bibliothèque, aucune vide
 const a = Object.keys(pt.part_names).sort();
-for (const [l, d] of Object.entries({ fr, sw, en, de, ar })) if (Object.keys(d.part_names).sort().join() !== a.join()) { bad++; console.log('✗ noms de pièces : pt et', l, 'diffèrent'); }
+for (const [l, d] of Object.entries({ fr, sw, en, de, ar, es })) if (Object.keys(d.part_names).sort().join() !== a.join()) { bad++; console.log('✗ noms de pièces : pt et', l, 'diffèrent'); }
 for (const k of a) if (fr.part_names[k] !== LIB[k]?.name) { bad++; console.log('✗ nom français différent de la bibliothèque :', k); }
-for (const k of a) if (!LIB[k] || ![fr, pt, sw, en, de, ar].every(d => d.part_names[k])) { bad++; console.log('✗ nom de pièce', k); }
+for (const k of a) if (!LIB[k] || ![fr, pt, sw, en, de, ar, es].every(d => d.part_names[k])) { bad++; console.log('✗ nom de pièce', k); }
 for (const k of ['resistor', 'capacitor', 'led', 'diode', 'battery', 'ground', 'button', 'npn', 'relay', 'potentiometer', 'buzzer', 'servo', 'motor', 'dip8', 'connector4']) if (!a.includes(k)) { bad++; console.log('✗ nom manquant', k); }
 // titres de la documentation : une entrée pour chaque note du vault, dans chaque langue traduite
-const notes = readdirSync('../vault').filter(f => f.endsWith('.md') && !/-(en|de|pt|ar|sw)\.md$/.test(f)).map(f => f.slice(0, -3));
-for (const lang of ['fr', 'en', 'de', 'ar', 'pt', 'sw']) for (const n of notes) if (!DOCS_TITLES[lang]?.[n]) { bad++; console.log(`✗ titre ${lang}/${n} manquant`); }
-for (const lang of ['fr', 'en', 'de', 'ar', 'pt', 'sw']) for (const n of Object.keys(DOCS_TITLES[lang]!)) if (!notes.includes(n)) { bad++; console.log(`✗ titre ${lang}/${n} sans note`); }
+const notes = readdirSync('../vault').filter(f => f.endsWith('.md') && !/-(en|de|pt|ar|sw|es)\.md$/.test(f)).map(f => f.slice(0, -3));
+for (const lang of ['fr', 'en', 'de', 'ar', 'pt', 'sw', 'es']) for (const n of notes) if (!DOCS_TITLES[lang]?.[n]) { bad++; console.log(`✗ titre ${lang}/${n} manquant`); }
+for (const lang of ['fr', 'en', 'de', 'ar', 'pt', 'sw', 'es']) for (const n of Object.keys(DOCS_TITLES[lang]!)) if (!notes.includes(n)) { bad++; console.log(`✗ titre ${lang}/${n} sans note`); }
 // Messages d'erreur des interpréteurs : chaque message français écrit dans sketch.ts / python.ts doit avoir sa traduction arabe.
 for (const f of ['sketch', 'python']) {
   const src = readFileSync(`src/core/${f}.ts`, 'utf8');
@@ -57,6 +59,8 @@ for (const f of ['sketch', 'python']) {
     if (!sw.startsWith('Mstari 4: ') || /\b(pas|il manque|attendu|n'est|hors|est|encore|inconnue?|sur|une?|des)\b/.test(sw) || sw === `Ligne 4 : ${raw}`) { bad++; console.log(`✗ erreur sans traduction swahilie (${f}) : ${raw} → ${sw}`); }
     const en = trEn(`Ligne 4 : ${raw}`);
     if (!en.startsWith('Line 4: ') || /\b(pas|il manque|attendu|n'est|hors|est|encore|inconnue?|sur|une?|des)\b/.test(en) || en === `Ligne 4 : ${raw}`) { bad++; console.log(`✗ erreur sans traduction anglaise (${f}) : ${raw} → ${en}`); }
+    const es = trEs(`Ligne 4 : ${raw}`);
+    if (!es.startsWith('Línea 4: ') || /\b(pas|il manque|attendu|n'est|hors|encore|inconnue?|sur|une|des)\b/.test(es) || es === `Ligne 4 : ${raw}`) { bad++; console.log(`✗ erreur sans traduction espagnole (${f}) : ${raw} → ${es}`); }
     const de = trDe(`Ligne 4 : ${raw}`);
     if (!de.startsWith('Zeile 4: ') || /\b(pas|il manque|attendu|n'est|hors|est|encore|inconnue?|sur|une?)\b/.test(de) || de === `Ligne 4 : ${raw}`) { bad++; console.log(`✗ erreur sans traduction allemande (${f}) : ${raw} → ${de}`); }
   }
@@ -79,10 +83,12 @@ for (const f of OTHERS) {
     if (sw === raw && !/^(MicroPython|R1)/.test(raw)) { bad++; console.log(`✗ message sans traduction swahilie (${f}) : ${raw}`); }
     const en = trEn(raw);
     if (en === raw && !/^(MicroPython|R1)/.test(raw)) { bad++; console.log(`✗ message sans traduction anglaise (${f}) : ${raw}`); }
+    const es = trEs(raw);
+    if (es === raw && !/^(MicroPython|R1)/.test(raw)) { bad++; console.log(`✗ message sans traduction espagnole (${f}) : ${raw}`); }
     const de = trDe(raw);
     if (de === raw && !/^(MicroPython|R1)/.test(raw)) { bad++; console.log(`✗ message sans traduction allemande (${f}) : ${raw}`); }
   }
 }
 console.log(`  ${others} autres messages vérifiés`);
 if (bad) process.exit(1);
-console.log('✓ missions pt/sw cohérentes avec le français');
+console.log('✓ missions pt/sw/es cohérentes avec le français');
