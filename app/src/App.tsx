@@ -83,8 +83,8 @@ export default function App() {
     else if (k === 'new') load({ format: 'electronmouvement', version: 1, title: t.new_circuit, parts: [], wires: [], nextId: 1 });
   };
   const startMission = async (id: string) => {
-    const m = (await import('./core/missions')).MISSIONS.find(x => x.id === id); if (!m) return;
-    setReport([]); setError(''); load(m.start(), m.id); setView(m.view);
+    const m = (await import('./core/missions')).MISSIONS.find(x => x.id === id); if (!m) return; const { localStart } = await import('./core/missionsL');
+    setReport([]); setError(''); load(localStart(m.start(), m.id, lang), m.id); setView(m.view);
   };
   const state = mission ? { id: mission, lang, setView, quit: () => setMission(''), start: startMission, win: (id: string) => setWon(w => w.includes(id) ? w : [...w, id]) } : null;
   const tabs: [Tab, string][] = [['home', t.tab_home], ['view', t.tab_view], ['boards', t.tab_boards], ['hw', t.tab_hw], ['ai', t.tab_ai], ['community', t.tab_community], ['modules', t.tab_modules], ['docs', DOCS_LABEL[lang]], ['about', t.tab_about]];

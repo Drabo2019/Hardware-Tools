@@ -1,6 +1,6 @@
 // Chaque traduction de mission doit suivre la structure du français : mêmes étapes, mêmes aides, mêmes options de quiz.
 import { MISSIONS } from '../src/core/missions';
-import { MISSIONS_L } from '../src/core/missionsL';
+import { MISSIONS_L, localStart } from '../src/core/missionsL';
 let bad = 0;
 for (const [lang, all] of Object.entries(MISSIONS_L)) for (const m of MISSIONS) {
   const L = all[m.id]; const err = (s: string) => { bad++; console.log(`✗ ${lang}/${m.id}: ${s}`); };
@@ -9,6 +9,15 @@ for (const [lang, all] of Object.entries(MISSIONS_L)) for (const m of MISSIONS) 
   m.steps.forEach((s, i) => { if (!L.steps[i]?.[0]) err(`étape ${i + 1} sans texte`); if (!!s.help !== !!L.steps[i]?.[1]) err(`étape ${i + 1} : aide ${s.help ? 'manquante' : 'en trop'}`); });
   if (L.quiz.options.length !== m.quiz.options.length) err('options du quiz');
   if (!L.goal || !L.quiz.q || !L.quiz.why) err('texte vide');
+}
+// circuit de départ : titre traduit, notes seulement si le français en a, consigne du programme remplacée, reste du programme intact
+for (const lang of Object.keys(MISSIONS_L)) for (const m of MISSIONS) {
+  const fr = m.start(), c = localStart(m.start(), m.id, lang); const err = (x: string) => { bad++; console.log(`✗ départ ${lang}/${m.id}: ${x}`); };
+  if (c.title === fr.title) err('titre inchangé');
+  if (!!c.notes !== !!fr.notes || (fr.notes && c.notes === fr.notes)) err('notes');
+  const code = (x: typeof fr) => x.parts.find(p => p.type === 'uno')?.props.code as string | undefined;
+  if (code(fr)) { const [a, b] = [code(fr)!, code(c)!]; if (a.split('\n').slice(0).filter((l, i) => l !== b.split('\n')[i]).length !== 1) err('consigne du programme'); }
+  if (JSON.stringify(c.wires) !== JSON.stringify(fr.wires) || c.parts.length !== fr.parts.length) err('circuit modifié');
 }
 if (bad) process.exit(1);
 console.log('✓ missions pt/sw cohérentes avec le français');

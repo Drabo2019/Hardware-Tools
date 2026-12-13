@@ -143,3 +143,41 @@ const sw = (() => {
 })();
 
 export const MISSIONS_L: Record<string, Record<string, MissionL>> = { pt, sw };
+
+// Circuit de départ : titre, notes et, pour les missions de programmation, la consigne en tête du programme.
+// [titre, notes?, consigne du programme?] — dans l'ordre de missions.ts, mêmes ids.
+type Start = [string, string?, string?];
+const START: Record<string, Record<string, Start>> = {
+  pt: {
+    led: ['Missão: acender um LED'],
+    button: ['Missão: comandar o LED', 'O LED está sempre aceso. Adicione um botão para o comandar.'],
+    breadboard: ['Missão: a placa de ensaio', 'Pilha de 9 V, resistência, LED: a montar na placa.'],
+    pcb: ['Missão: a placa impressa', 'Pilha de 9 V, resistência, LED: a transformar em placa.'],
+    npn: ['Missão: o transístor', 'O LED está sempre aceso. Um transístor NPN vai comandá-lo.'],
+    relay: ['Missão: o relé', 'O botão já comanda o transístor. Adicione o relé. Contactos só em muito baixa tensão.'],
+    ne555: ['Missão: o pisca-pisca', 'Alimentação (com o condensador de desacoplamento C1) e LED já ligados. Falta o que dá o ritmo.'],
+    blink: ['Missão: primeiro programa', 'Uma placa Arduino Uno, para ligar e programar.', 'Faça piscar o LED ligado ao pino 8.'],
+    doorbell: ['Missão: a campainha', 'Botão em D2, campainha em D8.', 'A campainha (D8) toca enquanto o botão (D2) estiver premido.'],
+    dimmer: ['Missão: o regulador', 'O LED já está ligado a D9, uma saída PWM.', 'O LED (D9) acompanha o potenciómetro (A0).'],
+    servo: ['Missão: o servomotor', 'O potenciómetro já está ligado a A0.', 'O servomotor (D6) acompanha o potenciómetro (A0).'],
+  },
+  sw: {
+    led: ['Misheni: washa LED'],
+    button: ['Misheni: dhibiti LED', 'LED imewaka kila wakati. Ongeza kitufe cha kuidhibiti.'],
+    breadboard: ['Misheni: ubao wa majaribio', 'Betri ya 9 V, kipingamizi, LED: vya kuwekwa kwenye ubao.'],
+    pcb: ['Misheni: bodi iliyochapishwa', 'Betri ya 9 V, kipingamizi, LED: vya kugeuzwa kuwa bodi.'],
+    npn: ['Misheni: transistori', 'LED imewaka kila wakati. Transistori ya NPN itaidhibiti.'],
+    relay: ['Misheni: relei', 'Kitufe tayari kinadhibiti transistori. Ongeza relei. Miguso kwa volteji ya chini sana tu.'],
+    ne555: ['Misheni: kipepesi', 'Nishati (pamoja na kapasita ya kuchuja C1) na LED tayari zimeunganishwa. Kinachokosekana ni kinachotoa mdundo.'],
+    blink: ['Misheni: programu ya kwanza', 'Bodi ya Arduino Uno, ya kuunganisha na kuprogramu.', 'Pepesa LED iliyounganishwa kwenye pini 8.'],
+    doorbell: ['Misheni: kengele ya mlango', 'Kitufe kwenye D2, buzzer kwenye D8.', 'Buzzer (D8) hulia kitufe (D2) kikibonyezwa.'],
+    dimmer: ['Misheni: kirekebisha mwanga', 'LED tayari imeunganishwa kwenye D9, pato la PWM.', 'LED (D9) hufuata potentiomita (A0).'],
+    servo: ['Misheni: servomota', 'Potentiomita tayari imeunganishwa kwenye A0.', 'Servomota (D6) hufuata potentiomita (A0).'],
+  },
+};
+// Traduit le circuit de départ d'une mission (sans effet pour le français).
+export function localStart<T extends { title: string; notes?: string; parts: { props: Record<string, string> }[] }>(c: T, id: string, lang: string): T {
+  const s = START[lang]?.[id]; if (!s) return c;
+  const parts = s[2] ? c.parts.map(p => typeof p.props.code === 'string' ? { ...p, props: { ...p.props, code: p.props.code.replace(/^(#include[^\n]*\nServo[^\n]*\n\n)?\/\/ [^\n]*/, (_, top = '') => `${top}// ${s[2]}`) } } : p) : c.parts;
+  return { ...c, title: s[0], ...(c.notes !== undefined && s[1] ? { notes: s[1] } : {}), parts };
+}
