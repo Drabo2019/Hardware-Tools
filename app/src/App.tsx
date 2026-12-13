@@ -8,6 +8,7 @@ import { detectLang, LANGS, loadDict, RTL, type Dict, type Lang } from './i18n';
 import fr from './i18n/fr';
 import { xt } from './ui/xt';
 import { DOCS_LABEL } from './ui/docsLabels';
+import { LEARN_LABEL, PROJECTS_LABEL } from './learn/labels';
 import { MissionCtx, TITLES, missionTitle, RELAY_NAME } from './ui/missionContext';
 import { tr } from './core/errLang';
 
@@ -22,7 +23,9 @@ const ModulesPanel = lazy(() => import('./ui/ModulesPanel'));
 const AiPanel = lazy(() => import('./ui/AiPanel'));
 const CommunityPanel = lazy(() => import('./ui/CommunityPanel'));
 const DocsPanel = lazy(() => import('./ui/DocsPanel'));
-type Tab = 'home' | 'view' | 'boards' | 'hw' | 'ai' | 'community' | 'modules' | 'docs' | 'about';
+const LearnPanel = lazy(() => import('./ui/LearnPanel'));
+const ProjectsPanel = lazy(() => import('./ui/ProjectsPanel'));
+type Tab = 'home' | 'view' | 'boards' | 'hw' | 'ai' | 'community' | 'modules' | 'docs' | 'about' | 'learn' | 'projects';
 const store = (k: string, v?: string) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* */ } return null; };
 // Appareil modeste : économie de données demandée, 2 Go de mémoire ou moins, ou 2 cœurs ou moins. Le choix de l'utilisateur (bouton ⚡) l'emporte.
 const weakDevice = () => { const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } }; return !!n.connection?.saveData || (n.deviceMemory ?? 8) <= 2 || (n.hardwareConcurrency ?? 8) <= 2; };
@@ -54,6 +57,7 @@ export default function App() {
   const load = (c: Circuit, next = '') => { if (!(mission && next)) setPrev(circuit); setRaw(syncFor(next) ? sync(c, 'schematic') : c); setMission(next); setLoaded(n => n + 1); };
   const [view, setView] = useState<View | 'enclosure'>('schematic');
   const [error, setError] = useState('');
+  const [projFocus, setProjFocus] = useState<string>();
 
   useEffect(() => { setErrLang(lang).then(() => loadDict(lang)).then(setT); store('electronmouvement.lang', lang); document.documentElement.lang = lang; document.documentElement.dir = RTL.includes(lang) ? 'rtl' : 'ltr'; }, [lang]);
   useEffect(() => { document.documentElement.dataset.theme = theme; store('electronmouvement.theme', theme); }, [theme]);
@@ -61,20 +65,30 @@ export default function App() {
   useEffect(() => { document.body.classList.toggle('lite', lite); }, [lite]);
 
   const [report, setReport] = useState<string[]>([]);
-  const openFile = async (f?: File) => {
-    if (!f) return; setReport([]);
-    try {
-      const text = await f.text();
-      if (/\.kicad_sch$/i.test(f.name) || /^\s*\(\s*kicad_sch/.test(text)) { const { importKicadSch } = await import('./import/kicad'); const r = importKicadSch(text, f.name.replace(/\.kicad_sch$/i, '')); load(r.circuit); setReport([`KiCad : ${r.stats.imported} ${t.kicad_ok}, ${r.stats.skipped} ${t.kicad_skipped}`, ...r.warnings]); }
-      else if (/"schematics"|"shape"\s*:\s*\[/.test(text) && text.includes('LIB~')) {
-        const { loadModule } = await import('./core/modules'); let mod;
-        try { mod = await loadModule('easyeda'); } catch (e) { throw new Error((e as Error).message === 'MODULE_MISSING' ? t.mod_need : (e as Error).message); }
-        const r = mod.importEasyEda(text, f.name.replace(/\.json$/i, '')); load(r.circuit);
-        setReport([`EasyEDA : ${r.stats.imported} ${t.kicad_ok}, ${r.stats.skipped} ${t.kicad_skipped}`, ...r.warnings]);
-      } else load(parseDez(text));
-      setError('');
-    } catch (e) { setError((e as Error).message || t.err_file); }
+  // Reconnaît le format du texte (KiCad, EasyEDA, Wokwi, projet communautaire, .dez, programme, circuit en texte), charge le résultat et remplit le rapport.
+  const importText = async (text: string, name = '') => {
+    setReport([]);
+    const T = text.trim(); if (!T) throw new Error(t.err_file);
+    if (/\.kicad_sch$/i.test(name) || /^\s*\(\s*kicad_sch/.test(T)) { const { importKicadSch } = await import('./import/kicad'); const r = importKicadSch(text, name.replace(/\.kicad_sch$/i, '')); load(r.circuit); setReport([`KiCad : ${r.stats.imported} ${t.kicad_ok}, ${r.stats.skipped} ${t.kicad_skipped}`, ...r.warnings]); }
+    else if (/"schematics"|"shape"\s*:\s*\[/.test(text) && text.includes('LIB~')) {
+      const { loadModule } = await import('./core/modules'); let mod;
+      try { mod = await loadModule('easyeda'); } catch (e) { throw new Error((e as Error).message === 'MODULE_MISSING' ? t.mod_need : (e as Error).message); }
+      const r = mod.importEasyEda(text, name.replace(/\.json$/i, '')); load(r.circuit);
+      setReport([`EasyEDA : ${r.stats.imported} ${t.kicad_ok}, ${r.stats.skipped} ${t.kicad_skipped}`, ...r.warnings]);
+    } else if (T.startsWith('{') && /"connections"\s*:/.test(T) && /"parts"\s*:/.test(T)) {
+      const r = (await import('./core/netlist')).fromWokwi(text); load(r.circuit); setReport(['Wokwi : ' + r.circuit.parts.length + ' ' + t.parts, ...r.warnings]);
+    } else if (T.startsWith('{') && /"kind"\s*:\s*"em-project"/.test(T)) {
+      const r = await (await import('./community/pack')).readPack(text); load(r.pack.circuit); setReport([`${r.pack.meta.title} — ${r.pack.meta.author} (${r.pack.meta.license})`, ...r.warnings]);
+    } else if (T.startsWith('{')) load(parseDez(text));
+    else {
+      const n = await import('./core/netlist');
+      const lang2 = n.looksLikeSketch(T) ? 'cpp' : n.looksLikePython(T) ? 'py' : null;
+      if (lang2) { const r = n.placeCode(circuit, text, lang2); load(r.circuit); setReport([`${r.note} : ${lang2 === 'py' ? 'MicroPython' : 'Arduino C++'}`, 'Relisez le programme avant de le téléverser sur une carte.']); }
+      else { const r = n.fromNetlist(text); load(r.circuit); setReport([`${r.circuit.parts.length} ${t.parts}, ${r.circuit.wires.length} ${t.wires}`, ...r.warnings]); }
+    }
+    setError('');
   };
+  const openFile = async (f?: File) => { if (!f) return; try { await importText(await f.text(), f.name); } catch (e) { setError((e as Error).message || t.err_file); } };
   const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([serialize(circuit)], { type: 'application/json' })); a.download = (circuit.title || 'circuit') + '.dez'; a.click(); URL.revokeObjectURL(a.href); };
   const example = async (k: string) => {
     setReport([]); setError('');
@@ -89,7 +103,7 @@ export default function App() {
     setReport([]); setError(''); load(localStart(m.start(), m.id, lang), m.id); setView(m.view);
   };
   const state = mission ? { id: mission, lang, setView, quit: () => setMission(''), start: startMission, win: (id: string) => setWon(w => w.includes(id) ? w : [...w, id]) } : null;
-  const tabs: [Tab, string][] = [['home', t.tab_home], ['view', t.tab_view], ['boards', t.tab_boards], ['hw', t.tab_hw], ['ai', t.tab_ai], ['community', t.tab_community], ['modules', t.tab_modules], ['docs', DOCS_LABEL[lang]], ['about', t.tab_about]];
+  const tabs: [Tab, string][] = [['home', t.tab_home], ['view', t.tab_view], ['learn', LEARN_LABEL[lang]], ['projects', PROJECTS_LABEL[lang]], ['boards', t.tab_boards], ['hw', t.tab_hw], ['ai', t.tab_ai], ['community', t.tab_community], ['modules', t.tab_modules], ['docs', DOCS_LABEL[lang]], ['about', t.tab_about]];
 
   return (<>
     <header>
@@ -102,6 +116,8 @@ export default function App() {
     <nav role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}</nav>
     <main>
       {tab === 'home' && <Suspense fallback={<p>…</p>}><Home t={t} lite={lite} go={(k, v) => { setTab(k as Tab); if (v) setView(v as View); else if (k === 'view') setView('schematic'); }} /></Suspense>}
+      {tab === 'learn' && <Suspense fallback={<p>…</p>}><LearnPanel lang={lang} go={(k, project) => { setTab(k); setProjFocus(project); }} /></Suspense>}
+      {tab === 'projects' && <Suspense fallback={<p>…</p>}><ProjectsPanel lang={lang} circuit={circuit} focus={projFocus} onOpen={(c, v) => { setReport([]); setError(''); load(c); setView(v); setTab('view'); }} onImport={async (text, name) => { await importText(text, name); setView('schematic'); setTab('view'); }} /></Suspense>}
       {tab === 'boards' && <Suspense fallback={<p>…</p>}><BoardGuide t={t} lang={lang} use={type => { setCircuit(addPart(circuit, type, (BOARDS[type]?.prefix ?? 'U') + (circuit.parts.filter(p => p.type === type).length + 1))); setView('schematic'); setTab('view'); }} /></Suspense>}
       {tab === 'view' && <>
         <div className="appbar">
