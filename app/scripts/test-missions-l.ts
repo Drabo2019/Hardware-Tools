@@ -9,6 +9,7 @@ import sw from '../src/i18n/sw';
 import en from '../src/i18n/en';
 import de from '../src/i18n/de';
 import ar from '../src/i18n/ar';
+import fr from '../src/i18n/fr';
 let bad = 0;
 for (const [lang, all] of Object.entries(MISSIONS_L)) for (const m of MISSIONS) {
   const L = all[m.id]; const err = (s: string) => { bad++; console.log(`✗ ${lang}/${m.id}: ${s}`); };
@@ -27,10 +28,11 @@ for (const lang of Object.keys(MISSIONS_L)) for (const m of MISSIONS) {
   if (code(fr)) { const [a, b] = [code(fr)!, code(c)!]; if (a.split('\n').slice(0).filter((l, i) => l !== b.split('\n')[i]).length !== 1) err('consigne du programme'); }
   if (JSON.stringify(c.wires) !== JSON.stringify(fr.wires) || c.parts.length !== fr.parts.length) err('circuit modifié');
 }
-// noms du catalogue : mêmes pièces dans les cinq langues, toutes connues de la bibliothèque, aucune vide
+// noms du catalogue : mêmes pièces dans les six langues, toutes connues de la bibliothèque, aucune vide
 const a = Object.keys(pt.part_names).sort();
-for (const [l, d] of Object.entries({ sw, en, de, ar })) if (Object.keys(d.part_names).sort().join() !== a.join()) { bad++; console.log('✗ noms de pièces : pt et', l, 'diffèrent'); }
-for (const k of a) if (!LIB[k] || ![pt, sw, en, de, ar].every(d => d.part_names[k])) { bad++; console.log('✗ nom de pièce', k); }
+for (const [l, d] of Object.entries({ fr, sw, en, de, ar })) if (Object.keys(d.part_names).sort().join() !== a.join()) { bad++; console.log('✗ noms de pièces : pt et', l, 'diffèrent'); }
+for (const k of a) if (fr.part_names[k] !== LIB[k]?.name) { bad++; console.log('✗ nom français différent de la bibliothèque :', k); }
+for (const k of a) if (!LIB[k] || ![fr, pt, sw, en, de, ar].every(d => d.part_names[k])) { bad++; console.log('✗ nom de pièce', k); }
 for (const k of ['resistor', 'capacitor', 'led', 'diode', 'battery', 'ground', 'button', 'npn', 'relay', 'potentiometer', 'buzzer', 'servo', 'motor', 'dip8', 'connector4']) if (!a.includes(k)) { bad++; console.log('✗ nom manquant', k); }
 // titres de la documentation : une entrée pour chaque note du vault, dans chaque langue traduite
 const notes = readdirSync('../vault').filter(f => f.endsWith('.md') && !/-(en|de|pt|ar|sw)\.md$/.test(f)).map(f => f.slice(0, -3));
