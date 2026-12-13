@@ -19,7 +19,7 @@ export default function CodePanel({ t, circuit, setCircuit, apply, serial, error
   const board = boards.find(p => p.id === id) ?? boards[0];
   const code = board ? codeOf(board) : ''; const py = !!board && isPython(board);
   const real = !!board && isReal(board); // puce émulée : les limites de l'interpréteur ne s'appliquent plus
-  const bad = useMemo(() => { if (!board || real) return ''; try { compileFor(board); return ''; } catch (e) { return (e as Error).message; } }, [board?.type, py, real, code]);
+  const bad = useMemo(() => { if (!board || real) return ''; try { compileFor(board); return ''; } catch (e) { return (e as Error).message; } }, [board?.type, py, real, code, t]);
   const lines = useMemo(() => highlight(code, py), [code, py]);
   // l'erreur d'exécution ne dit pas de quelle carte elle vient : on ne la situe que s'il n'y en a qu'une
   const at = errorLine(bad || (boards.length === 1 ? error : ''));

@@ -1,7 +1,8 @@
 // Chaque traduction de mission doit suivre la structure du français : mêmes étapes, mêmes aides, mêmes options de quiz.
 import { MISSIONS } from '../src/core/missions';
 import { MISSIONS_L, localStart } from '../src/core/missionsL';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { trAr } from '../src/core/errAr';
 import { DOCS_TITLES } from '../src/ui/docsTitles';
 import { LIB } from '../src/core/library';
 import pt from '../src/i18n/pt';
@@ -38,5 +39,15 @@ for (const k of ['resistor', 'capacitor', 'led', 'diode', 'battery', 'ground', '
 const notes = readdirSync('../vault').filter(f => f.endsWith('.md') && !/-(en|de|pt|ar|sw)\.md$/.test(f)).map(f => f.slice(0, -3));
 for (const lang of ['fr', 'en', 'de', 'ar', 'pt', 'sw']) for (const n of notes) if (!DOCS_TITLES[lang]?.[n]) { bad++; console.log(`✗ titre ${lang}/${n} manquant`); }
 for (const lang of ['fr', 'en', 'de', 'ar', 'pt', 'sw']) for (const n of Object.keys(DOCS_TITLES[lang]!)) if (!notes.includes(n)) { bad++; console.log(`✗ titre ${lang}/${n} sans note`); }
+// Messages d'erreur des interpréteurs : chaque message français écrit dans sketch.ts / python.ts doit avoir sa traduction arabe.
+for (const f of ['sketch', 'python']) {
+  const src = readFileSync(`src/core/${f}.ts`, 'utf8');
+  for (const m of src.matchAll(/SketchError\((?:[^,()]|\([^()]*\))+?, ((?:`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*'))/g)) {
+    const raw = m[1].slice(1, -1).replace(/\\'/g, "'").replace(/\$\{[^}]*\}/g, (x) => /kindOf/.test(x) ? 'nombre' : /n\b|i\b|len|pin/.test(x) ? '3' : 'x');
+    if (!/[a-z]/i.test(raw) || /\$\{/.test(m[1]) && /\?/.test(m[1])) continue;
+    const out = trAr(`Ligne 4 : ${raw}`);
+    if (!out.startsWith('السطر 4 : ') || !/[\u0600-\u06FF]/.test(out.slice(10)) || /\b(pas|il manque|attendu|n'est|hors|est)\b/.test(out)) { bad++; console.log(`✗ erreur sans traduction arabe (${f}) : ${raw} → ${out}`); }
+  }
+}
 if (bad) process.exit(1);
 console.log('✓ missions pt/sw cohérentes avec le français');

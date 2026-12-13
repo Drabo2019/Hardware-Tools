@@ -1,3 +1,4 @@
+import { setErrLang } from './core/errLang';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { BOARDS } from './core/boards';
 import { addPart, parseDez, serialize, type Circuit, type View } from './core/circuit';
@@ -53,7 +54,7 @@ export default function App() {
   const [view, setView] = useState<View | 'enclosure'>('schematic');
   const [error, setError] = useState('');
 
-  useEffect(() => { loadDict(lang).then(setT); store('electronmouvement.lang', lang); document.documentElement.lang = lang; document.documentElement.dir = RTL.includes(lang) ? 'rtl' : 'ltr'; }, [lang]);
+  useEffect(() => { setErrLang(lang).then(() => loadDict(lang)).then(setT); store('electronmouvement.lang', lang); document.documentElement.lang = lang; document.documentElement.dir = RTL.includes(lang) ? 'rtl' : 'ltr'; }, [lang]);
   useEffect(() => { document.documentElement.dataset.theme = theme; store('electronmouvement.theme', theme); }, [theme]);
   useEffect(() => { store('electronmouvement.sym', sym); }, [sym]);
   useEffect(() => { document.body.classList.toggle('lite', lite); }, [lite]);
