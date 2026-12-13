@@ -34,7 +34,7 @@ for (const k of a) if (!LIB[k] || ![pt, sw, en, de, ar].every(d => d.part_names[
 for (const k of ['resistor', 'capacitor', 'led', 'diode', 'battery', 'ground', 'button', 'npn', 'relay', 'potentiometer', 'buzzer', 'servo', 'motor', 'dip8', 'connector4']) if (!a.includes(k)) { bad++; console.log('✗ nom manquant', k); }
 // titres de la documentation : une entrée pour chaque note du vault, dans chaque langue traduite
 const notes = readdirSync('../vault').filter(f => f.endsWith('.md') && !/-(en|de|pt|ar|sw)\.md$/.test(f)).map(f => f.slice(0, -3));
-for (const lang of ['en', 'de', 'ar', 'pt', 'sw']) for (const n of notes) if (!DOCS_TITLES[lang]?.[n]) { bad++; console.log(`✗ titre ${lang}/${n} manquant`); }
-for (const lang of ['en', 'de', 'ar', 'pt', 'sw']) for (const n of Object.keys(DOCS_TITLES[lang]!)) if (!notes.includes(n)) { bad++; console.log(`✗ titre ${lang}/${n} sans note`); }
+for (const lang of ['fr', 'en', 'de', 'ar', 'pt', 'sw']) for (const n of notes) if (!DOCS_TITLES[lang]?.[n]) { bad++; console.log(`✗ titre ${lang}/${n} manquant`); }
+for (const lang of ['fr', 'en', 'de', 'ar', 'pt', 'sw']) for (const n of Object.keys(DOCS_TITLES[lang]!)) if (!notes.includes(n)) { bad++; console.log(`✗ titre ${lang}/${n} sans note`); }
 if (bad) process.exit(1);
 console.log('✓ missions pt/sw cohérentes avec le français');

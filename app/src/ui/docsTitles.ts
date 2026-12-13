@@ -1,5 +1,14 @@
 // Titres des notes dans le sélecteur de la documentation (le français vient du nom du fichier).
 export const DOCS_TITLES: Partial<Record<string, Record<string, string>>> = {
+  fr: {
+    '00-Index': 'Index', '01-Licences-et-droits': 'Licences et droits', '02-Analyse-sources': 'Analyse des sources', '03-Propositions': 'Propositions', '04-Architecture': 'Architecture',
+    '05-Materiel-et-protocoles': 'Matériel et protocoles', '06-Formats-EDA': 'Formats EDA', '07-Afrique-Lite': 'Afrique-Lite', '08-Design-et-Marque': 'Design et marque', '09-Roadmap': 'Roadmap',
+    '10-IA-et-Communaute': 'IA et communauté', '11-Sprint1-Schema-SPICE': 'Sprint 1 : Schéma et SPICE', '12-Sprint2-Pont-materiel': 'Sprint 2 : Pont matériel', '13-Sprint3-Import-KiCad': 'Sprint 3 : Import KiCad',
+    '14-Sprint4-Modules-Export': 'Sprint 4 : Modules et export', '15-Sprint5-Plaque-et-Accueil-3D': 'Sprint 5 : Plaque d\'essai et accueil 3D', '16-Sprint6-Editeur-PCB': 'Sprint 6 : Éditeur PCB',
+    '17-Etabli': 'L\'établi', '18-Cartes-et-code': 'Cartes et code', '19-Catalogue-de-brochages': 'Catalogue de brochages', '20-Fiches-cartes': 'Fiches cartes',
+    'Guide-CEM-PCB': 'Guide CEM et PCB', 'Guide-Formateur': 'Guide du formateur', 'Guide-Installation': 'Guide d\'installation', 'Guide-Montage-Relais': 'Guide de montage du relais',
+    'Guide-Montages-NE555': 'Guide des montages NE555', 'Guide-Publication-Stores': 'Guide de publication dans les stores', 'Guide-Utilisation': 'Guide d\'utilisation',
+  },
   en: {
     '00-Index': 'Index', '01-Licences-et-droits': 'Licences and rights', '02-Analyse-sources': 'Source analysis', '03-Propositions': 'Proposals', '04-Architecture': 'Architecture',
     '05-Materiel-et-protocoles': 'Hardware and protocols', '06-Formats-EDA': 'EDA formats', '07-Afrique-Lite': 'Africa-Lite', '08-Design-et-Marque': 'Design and brand', '09-Roadmap': 'Roadmap',
