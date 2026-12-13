@@ -45,14 +45,26 @@ export default function Enclosure({ t, lang, circuit, setCircuit }: { t: Dict; l
   useEffect(() => {
     let s: Stage; try { s = new Stage(host.current!, document.body.classList.contains('lite')); } catch (e) { setErr(String((e as Error).message || e)); return; }
     st.current = s; s.renderer.localClippingEnabled = true; enc.current.rotation.x = -Math.PI / 2; s.root.add(enc.current, boardHolder.current); enc.current.add(cutsG.current);
-    const el = host.current!; let drag: { n: THREE.Vector3; p0: THREE.Vector3; key: 'headroom' | 'floor' | 'gapX' | 'gapY'; v0: number; plane: THREE.Plane } | null = null; let down: [number, number] | null = null;
+    const el = host.current!; type Drag = { n: THREE.Vector3; p0: THREE.Vector3; key: 'headroom' | 'floor' | 'gapX' | 'gapY'; v0: number; plane: THREE.Plane }; let drag: Drag | null = null; let down: [number, number] | null = null; const ptrs = new Set<number>(); let pend: { d: Drag; id: number; x: number; y: number } | null = null;
     const objs = () => [trayM.current, lidM.current, board.current?.parts].filter(Boolean) as THREE.Object3D[];
-    const onDown = (e: PointerEvent) => {
-      if (e.button !== 0) return; down = [e.clientX, e.clientY];
+    // visée de la face à tirer (au contact : la caméra n'a pas encore bougé)
+    const prep = (e: PointerEvent): Drag | null => {
       if (live.current.tool === 'pull') { const h = s.pick(e, [trayM.current!, lidM.current!].filter(Boolean)); if (h?.face) { const n = h.face.normal.clone().transformDirection(h.object.matrixWorld); const c = toCad(n); const ax = [Math.abs(c.x), Math.abs(c.y), Math.abs(c.z)]; const m = ax.indexOf(Math.max(...ax));
         const key = m === 2 ? (c.z > 0 ? 'headroom' : 'floor') : m === 0 ? 'gapX' : 'gapY'; const cam = s.camera.getWorldDirection(new THREE.Vector3()); const pn = cam.sub(n.clone().multiplyScalar(cam.dot(n)));
-        if (pn.lengthSq() < 1e-6) pn.copy(s.camera.up); pn.normalize(); drag = { n, p0: h.point.clone(), key, v0: live.current.P[key] as number, plane: new THREE.Plane().setFromNormalAndCoplanarPoint(pn, h.point) }; s.controls.enabled = false; el.setPointerCapture(e.pointerId); } }
+        if (pn.lengthSq() < 1e-6) pn.copy(s.camera.up); pn.normalize(); return { n, p0: h.point.clone(), key, v0: live.current.P[key] as number, plane: new THREE.Plane().setFromNormalAndCoplanarPoint(pn, h.point) }; } }
+      return null;
     };
+    const start = (d: Drag, id: number) => { drag = d; s.controls.enabled = false; el.setPointerCapture(id); };
+    // tactile : le tirage ne démarre qu'au premier mouvement d'un doigt seul ; un second doigt l'annule (la valeur revient) et laisse OrbitControls zoomer
+    const cancel = () => { if (!drag) return; live.current.setCircuit({ ...live.current.circuit, enclosure: { ...live.current.P, [drag.key]: drag.v0 } }); drag = null; setNote(''); s.controls.enabled = true; };
+    const onDown = (e: PointerEvent) => {
+      if (e.button !== 0) return; ptrs.add(e.pointerId);
+      if (ptrs.size > 1) { cancel(); pend = null; down = null; return; }
+      down = [e.clientX, e.clientY];
+      const d = prep(e); if (e.pointerType === 'touch') pend = d ? { d, id: e.pointerId, x: e.clientX, y: e.clientY } : null; else if (d) start(d, e.pointerId);
+    };
+    // en capture : coupe l'orbite avant qu'OrbitControls voie le mouvement qui franchit le seuil
+    const early = (e: PointerEvent) => { if (pend && ptrs.size === 1 && e.pointerId === pend.id && Math.hypot(e.clientX - pend.x, e.clientY - pend.y) > 6) { const p = pend; pend = null; start(p.d, p.id); } };
     const onMove = (e: PointerEvent) => {
       if (!drag) return; const r = s.renderer.domElement.getBoundingClientRect(); const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), s.camera);
       const q = new THREE.Vector3(); if (!rc.ray.intersectPlane(drag.plane, q)) return; const dist = r1(q.sub(drag.p0).dot(drag.n)); const lim = { headroom: [0, 40], floor: [1, 12], gapX: [0.2, 30], gapY: [0.2, 30] }[drag.key];
@@ -60,7 +72,7 @@ export default function Enclosure({ t, lang, circuit, setCircuit }: { t: Dict; l
       setNote(`${x['p_' + drag.key.toLowerCase()]} : ${v.toFixed(1)} mm (${dist >= 0 ? '+' : ''}${dist.toFixed(1)})`);
     };
     const onUp = (e: PointerEvent) => {
-      s.controls.enabled = true; if (drag) { drag = null; setNote(''); return; }
+      ptrs.delete(e.pointerId); pend = null; s.controls.enabled = true; if (drag) { drag = null; setNote(''); return; }
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; const tl = live.current.tool;
       const hit = s.pick(e, objs()); if (tl === 'select') { if (!hit) return setSel(null); let o: THREE.Object3D | null = hit.object; while (o && o.userData.partId === undefined && o !== trayM.current && o !== lidM.current) o = o.parent;
         setSel(!o ? null : o === trayM.current ? { k: 'tray' } : o === lidM.current ? { k: 'lid' } : { k: 'part', id: o.userData.partId }); }
@@ -75,8 +87,8 @@ export default function Enclosure({ t, lang, circuit, setCircuit }: { t: Dict; l
       }
     };
     const keys = (e: KeyboardEvent) => { if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT') return; const m = TOOLS.find(q => q[2] === e.key.toUpperCase()); if (m) setTool(m[0]); else if (e.key === 'Escape') { setTool('select'); setSel(null); setPts([]); } };
-    el.addEventListener('pointerdown', onDown, true); window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('keydown', keys);
-    return () => { el.removeEventListener('pointerdown', onDown, true); window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', keys); s.dispose(); st.current = null; first.current = true; board.current = null; trayM.current = undefined; lidM.current = undefined; };
+    el.addEventListener('pointerdown', onDown, true); el.addEventListener('pointermove', early, true); window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp); window.addEventListener('keydown', keys);
+    return () => { el.removeEventListener('pointerdown', onDown, true); el.removeEventListener('pointermove', early, true); window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp); window.removeEventListener('keydown', keys); s.dispose(); st.current = null; first.current = true; board.current = null; trayM.current = undefined; lidM.current = undefined; };
   }, []);
   // outils : boutons de la souris
   useEffect(() => { const s = st.current; if (!s) return; const c = s.controls; const R = THREE.MOUSE.ROTATE, Pn = THREE.MOUSE.PAN, Z = THREE.MOUSE.DOLLY; c.mouseButtons = { LEFT: tool === 'pan' ? Pn : tool === 'zoom' ? Z : R, MIDDLE: Z, RIGHT: Pn }; s.renderer.domElement.style.cursor = tool === 'select' || tool === 'orbit' ? '' : tool === 'pan' ? 'move' : 'crosshair'; }, [tool]);
