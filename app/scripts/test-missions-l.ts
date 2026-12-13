@@ -1,6 +1,8 @@
 // Chaque traduction de mission doit suivre la structure du français : mêmes étapes, mêmes aides, mêmes options de quiz.
 import { MISSIONS } from '../src/core/missions';
 import { MISSIONS_L, localStart } from '../src/core/missionsL';
+import { readdirSync } from 'node:fs';
+import { DOCS_TITLES } from '../src/ui/docsTitles';
 import { LIB } from '../src/core/library';
 import pt from '../src/i18n/pt';
 import sw from '../src/i18n/sw';
@@ -30,5 +32,9 @@ const a = Object.keys(pt.part_names).sort();
 for (const [l, d] of Object.entries({ sw, en, de, ar })) if (Object.keys(d.part_names).sort().join() !== a.join()) { bad++; console.log('✗ noms de pièces : pt et', l, 'diffèrent'); }
 for (const k of a) if (!LIB[k] || ![pt, sw, en, de, ar].every(d => d.part_names[k])) { bad++; console.log('✗ nom de pièce', k); }
 for (const k of ['resistor', 'capacitor', 'led', 'diode', 'battery', 'ground', 'button', 'npn', 'relay', 'potentiometer', 'buzzer', 'servo', 'motor', 'dip8', 'connector4']) if (!a.includes(k)) { bad++; console.log('✗ nom manquant', k); }
+// titres de la documentation : une entrée pour chaque note du vault, dans chaque langue traduite
+const notes = readdirSync('../vault').filter(f => f.endsWith('.md') && !/-(en|de|pt|ar|sw)\.md$/.test(f)).map(f => f.slice(0, -3));
+for (const lang of ['pt', 'sw']) for (const n of notes) if (!DOCS_TITLES[lang]?.[n]) { bad++; console.log(`✗ titre ${lang}/${n} manquant`); }
+for (const lang of ['pt', 'sw']) for (const n of Object.keys(DOCS_TITLES[lang]!)) if (!notes.includes(n)) { bad++; console.log(`✗ titre ${lang}/${n} sans note`); }
 if (bad) process.exit(1);
 console.log('✓ missions pt/sw cohérentes avec le français');
