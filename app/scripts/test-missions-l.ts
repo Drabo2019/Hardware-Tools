@@ -3,6 +3,7 @@ import { MISSIONS } from '../src/core/missions';
 import { MISSIONS_L, localStart } from '../src/core/missionsL';
 import { readdirSync, readFileSync } from 'node:fs';
 import { trAr } from '../src/core/errAr';
+import { trDe } from '../src/core/errDe';
 import { DOCS_TITLES } from '../src/ui/docsTitles';
 import { LIB } from '../src/core/library';
 import pt from '../src/i18n/pt';
@@ -47,6 +48,8 @@ for (const f of ['sketch', 'python']) {
     if (!/[a-z]/i.test(raw) || /\$\{/.test(m[1]) && /\?/.test(m[1])) continue;
     const out = trAr(`Ligne 4 : ${raw}`);
     if (!out.startsWith('السطر 4 : ') || !/[\u0600-\u06FF]/.test(out.slice(10)) || /\b(pas|il manque|attendu|n'est|hors|est)\b/.test(out)) { bad++; console.log(`✗ erreur sans traduction arabe (${f}) : ${raw} → ${out}`); }
+    const de = trDe(`Ligne 4 : ${raw}`);
+    if (!de.startsWith('Zeile 4: ') || /\b(pas|il manque|attendu|n'est|hors|est|encore|inconnue?|sur|une?)\b/.test(de) || de === `Ligne 4 : ${raw}`) { bad++; console.log(`✗ erreur sans traduction allemande (${f}) : ${raw} → ${de}`); }
   }
 }
 // Autres messages (fichiers, modules, carte, IA, import/export, simulation, DRC, plaque) : même exigence.
@@ -61,6 +64,8 @@ for (const f of OTHERS) {
     others++;
     const out = trAr(raw);
     if (out === raw || !/[\u0600-\u06FF]/.test(out)) { bad++; console.log(`✗ message sans traduction arabe (${f}) : ${raw}`); }
+    const de = trDe(raw);
+    if (de === raw && !/^(MicroPython|R1)/.test(raw)) { bad++; console.log(`✗ message sans traduction allemande (${f}) : ${raw}`); }
   }
 }
 console.log(`  ${others} autres messages vérifiés`);
