@@ -7,7 +7,7 @@ import { detectLang, LANGS, loadDict, RTL, type Dict, type Lang } from './i18n';
 import fr from './i18n/fr';
 import { xt } from './ui/xt';
 import { DOCS_LABEL } from './ui/docsLabels';
-import { MissionCtx, TITLES } from './ui/missionContext';
+import { MissionCtx, TITLES, missionTitle, RELAY_NAME } from './ui/missionContext';
 
 const Editor = lazy(() => import('./ui/Editor'));
 const Home = lazy(() => import('./ui/Home'));
@@ -104,8 +104,8 @@ export default function App() {
       {tab === 'view' && <>
         <div className="appbar">
           <div className="views" role="group" aria-label={t.view}>{([['breadboard', t.view_breadboard], ['schematic', t.view_schematic], ['pcb', t.view_pcb], ['enclosure', xt(lang).enc]] as const).map(([v, l]) => <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{l}</button>)}</div>
-          <select aria-label={t.examples} value="" onChange={e => example(e.target.value)}><option value="">{t.examples}…</option><option value="led">LED</option><option value="555">NE555</option><option value="relay">Relais</option><option value="esp32">ESP32</option><option value="new">+ {t.new_circuit}</option></select>
-          <select aria-label={t.missions} value="" onChange={e => startMission(e.target.value)}><option value="">{t.missions}{won.length ? ` (${won.length}/${Object.keys(TITLES).length})` : ''}…</option>{Object.entries(TITLES).map(([k, v], i) => <option key={k} value={k}>{won.includes(k) ? '✓' : `${i + 1}.`} {v}</option>)}</select>
+          <select aria-label={t.examples} value="" onChange={e => example(e.target.value)}><option value="">{t.examples}…</option><option value="led">LED</option><option value="555">NE555</option><option value="relay">{RELAY_NAME[lang] ?? 'Relais'}</option><option value="esp32">ESP32</option><option value="new">+ {t.new_circuit}</option></select>
+          <select aria-label={t.missions} value="" onChange={e => startMission(e.target.value)}><option value="">{t.missions}{won.length ? ` (${won.length}/${Object.keys(TITLES).length})` : ''}…</option>{Object.entries(TITLES).map(([k, v], i) => <option key={k} value={k}>{won.includes(k) ? '✓' : `${i + 1}.`} {missionTitle(k as keyof typeof TITLES, lang)}</option>)}</select>
           <label className="file"><input type="file" accept=".dez,.json,.kicad_sch" hidden onChange={e => { openFile(e.target.files?.[0]); e.target.value = ''; }} /><span role="button" tabIndex={0}>{t.open}</span></label>
           <button aria-pressed={autoSync} title={xt(lang).sync_hint} onClick={() => setAutoSync(!autoSync)}>{autoSync ? '🔗 ' : '⛓ '}{xt(lang).sync}</button>
           <button onClick={save}>{t.save}</button>
