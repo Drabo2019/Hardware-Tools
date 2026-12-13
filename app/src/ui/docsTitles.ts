@@ -1,5 +1,32 @@
 // Titres des notes dans le sélecteur de la documentation (le français vient du nom du fichier).
 export const DOCS_TITLES: Partial<Record<string, Record<string, string>>> = {
+  en: {
+    '00-Index': 'Index', '01-Licences-et-droits': 'Licences and rights', '02-Analyse-sources': 'Source analysis', '03-Propositions': 'Proposals', '04-Architecture': 'Architecture',
+    '05-Materiel-et-protocoles': 'Hardware and protocols', '06-Formats-EDA': 'EDA formats', '07-Afrique-Lite': 'Africa-Lite', '08-Design-et-Marque': 'Design and brand', '09-Roadmap': 'Roadmap',
+    '10-IA-et-Communaute': 'AI and community', '11-Sprint1-Schema-SPICE': 'Sprint 1: Schematic and SPICE', '12-Sprint2-Pont-materiel': 'Sprint 2: Hardware bridge', '13-Sprint3-Import-KiCad': 'Sprint 3: KiCad import',
+    '14-Sprint4-Modules-Export': 'Sprint 4: Modules and export', '15-Sprint5-Plaque-et-Accueil-3D': 'Sprint 5: Breadboard and 3D home', '16-Sprint6-Editeur-PCB': 'Sprint 6: PCB editor',
+    '17-Etabli': 'The workbench', '18-Cartes-et-code': 'Boards and code', '19-Catalogue-de-brochages': 'Pinout catalogue', '20-Fiches-cartes': 'Board sheets',
+    'Guide-CEM-PCB': 'EMC and PCB guide', 'Guide-Formateur': 'Trainer\'s guide', 'Guide-Installation': 'Installation guide', 'Guide-Montage-Relais': 'Relay wiring guide',
+    'Guide-Montages-NE555': 'NE555 circuits guide', 'Guide-Publication-Stores': 'Store publishing guide', 'Guide-Utilisation': 'User guide',
+  },
+  de: {
+    '00-Index': 'Index', '01-Licences-et-droits': 'Lizenzen und Rechte', '02-Analyse-sources': 'Analyse der Quellen', '03-Propositions': 'Vorschläge', '04-Architecture': 'Architektur',
+    '05-Materiel-et-protocoles': 'Hardware und Protokolle', '06-Formats-EDA': 'EDA-Formate', '07-Afrique-Lite': 'Afrika-Lite', '08-Design-et-Marque': 'Design und Marke', '09-Roadmap': 'Roadmap',
+    '10-IA-et-Communaute': 'KI und Community', '11-Sprint1-Schema-SPICE': 'Sprint 1: Schaltplan und SPICE', '12-Sprint2-Pont-materiel': 'Sprint 2: Hardware-Brücke', '13-Sprint3-Import-KiCad': 'Sprint 3: KiCad-Import',
+    '14-Sprint4-Modules-Export': 'Sprint 4: Module und Export', '15-Sprint5-Plaque-et-Accueil-3D': 'Sprint 5: Steckbrett und 3D-Startseite', '16-Sprint6-Editeur-PCB': 'Sprint 6: Leiterplatteneditor',
+    '17-Etabli': 'Die Werkbank', '18-Cartes-et-code': 'Platinen und Code', '19-Catalogue-de-brochages': 'Pinbelegungskatalog', '20-Fiches-cartes': 'Platinen-Datenblätter',
+    'Guide-CEM-PCB': 'Leitfaden EMV und Leiterplatten', 'Guide-Formateur': 'Leitfaden für Ausbilder', 'Guide-Installation': 'Installationsanleitung', 'Guide-Montage-Relais': 'Anleitung: Relais anschließen',
+    'Guide-Montages-NE555': 'Anleitung: NE555-Schaltungen', 'Guide-Publication-Stores': 'Veröffentlichung in den Stores', 'Guide-Utilisation': 'Benutzerhandbuch',
+  },
+  ar: {
+    '00-Index': 'الفهرس', '01-Licences-et-droits': 'التراخيص والحقوق', '02-Analyse-sources': 'تحليل المصادر', '03-Propositions': 'الاقتراحات', '04-Architecture': 'البنية',
+    '05-Materiel-et-protocoles': 'العتاد والبروتوكولات', '06-Formats-EDA': 'صيغ EDA', '07-Afrique-Lite': 'إفريقيا-خفيف', '08-Design-et-Marque': 'التصميم والعلامة', '09-Roadmap': 'خارطة الطريق',
+    '10-IA-et-Communaute': 'الذكاء الاصطناعي والمجتمع', '11-Sprint1-Schema-SPICE': 'السباق 1: المخطط وSPICE', '12-Sprint2-Pont-materiel': 'السباق 2: جسر العتاد', '13-Sprint3-Import-KiCad': 'السباق 3: استيراد KiCad',
+    '14-Sprint4-Modules-Export': 'السباق 4: الوحدات والتصدير', '15-Sprint5-Plaque-et-Accueil-3D': 'السباق 5: لوحة التجارب والصفحة الرئيسية ثلاثية الأبعاد', '16-Sprint6-Editeur-PCB': 'السباق 6: محرر PCB',
+    '17-Etabli': 'منضدة العمل', '18-Cartes-et-code': 'اللوحات والشيفرة', '19-Catalogue-de-brochages': 'كتالوج ترتيب الأرجل', '20-Fiches-cartes': 'بطاقات اللوحات',
+    'Guide-CEM-PCB': 'دليل EMC وPCB', 'Guide-Formateur': 'دليل المدرّب', 'Guide-Installation': 'دليل التثبيت', 'Guide-Montage-Relais': 'دليل توصيل المرحّل',
+    'Guide-Montages-NE555': 'دليل دارات NE555', 'Guide-Publication-Stores': 'دليل النشر في المتاجر', 'Guide-Utilisation': 'دليل الاستخدام',
+  },
   pt: {
     '00-Index': 'Índice', '01-Licences-et-droits': 'Licenças e direitos', '02-Analyse-sources': 'Análise das fontes', '03-Propositions': 'Propostas', '04-Architecture': 'Arquitetura',
     '05-Materiel-et-protocoles': 'Hardware e protocolos', '06-Formats-EDA': 'Formatos EDA', '07-Afrique-Lite': 'África-Lite', '08-Design-et-Marque': 'Design e marca', '09-Roadmap': 'Roteiro',
