@@ -3,6 +3,8 @@
 // (le haut de la carte à l'écran), z vers le haut ; origine au centre du boîtier, z = 0 sous le fond.
 import type { Circuit } from './circuit';
 import { BOARD_T, envelope, placed, type Envelope } from './model3d';
+import { et, matName } from './encText';
+import type { Lang } from '../i18n';
 
 export type Face = 'top' | 'bottom' | 'front' | 'back' | 'left' | 'right';
 export const FACES: Face[] = ['top', 'bottom', 'front', 'back', 'left', 'right'];
@@ -114,10 +116,10 @@ function scadBody(prims: Prim[]): string {
     acc = !acc ? `union() {\n${run.join('\n')}\n  }` : `${op === 'add' ? 'union' : 'difference'}() {\n    ${acc.replace(/\n/g, '\n  ')}\n${run.join('\n')}\n  }`; }
   return acc;
 }
-export function scad(c: Circuit, p: EncParams): string {
+export function scad(c: Circuit, p: EncParams, lang: Lang = 'fr'): string {
   const m = modelOf(c, p), d = m.dims;
-  return `// Boîtier « ${c.title || 'circuit'} » : généré par Électron Mouvement. Unités : mm. Ouvrir avec OpenSCAD (F6 pour calculer, puis exporter en STL).
-// Carte ${f(d.pcbW)} × ${f(d.pcbH)} mm, boîtier ${f(d.outerW)} × ${f(d.outerH)} × ${f(d.totalH)} mm.
+  return `// ${et(lang, 'scad1', c.title || 'circuit')}
+// ${et(lang, 'scad2', f(d.pcbW), f(d.pcbH), f(d.outerW), f(d.outerH), f(d.totalH))}
 $fn = 64;
 module base() {
   ${scadBody(m.tray)}
@@ -125,22 +127,22 @@ module base() {
 module couvercle() {
   ${scadBody(m.lid)}
 }
-// À l'impression, le couvercle est retourné (face plane sur le plateau).
+// ${et(lang, 'scad3')}
 base();
 translate([${f(d.outerW + 10)}, 0, ${f(d.totalH)}]) rotate([180, 0, 0]) couvercle();
 `;
 }
 
-const face = { top: 'Dessus (couvercle)', bottom: 'Dessous (fond)', front: 'Face avant', back: 'Face arrière', left: 'Côté gauche', right: 'Côté droit' } as const;
 // Plans cotés : vue de dessus, de face et de côté avec les ouvertures. SVG à l'échelle 1 mm = 1 unité.
-export function planSvg(c: Circuit, p: EncParams): string {
+export function planSvg(c: Circuit, p: EncParams, lang: Lang = 'fr'): string {
+  const face = { top: et(lang, 'face_top'), front: et(lang, 'face_front'), left: et(lang, 'face_left'), right: et(lang, 'face_right') };
   const m = modelOf(c, p), d = m.dims; const pad = 22, gap = 34; const W = d.outerW, Hh = d.outerH, Z = d.totalH;
   const w = pad * 2 + W + gap + Hh, h = pad * 2 + Hh + gap + Z + 14;
   const ox0 = pad, oy0 = pad + 8; // dessus
   const dim = (x1: number, y1: number, x2: number, y2: number, txt: string, off = 8, vert = false) => `<g class="d"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><text x="${(x1 + x2) / 2 + (vert ? -off : 0)}" y="${(y1 + y2) / 2 + (vert ? 0 : off)}" text-anchor="middle"${vert ? ` transform="rotate(-90 ${(x1 + x2) / 2 - off} ${(y1 + y2) / 2})"` : ''}>${txt}</text></g>`;
   const cuts = p.cutouts.filter(k => k.on); const shape = (k: Cutout, x: number, y: number) => k.shape === 'round' ? `<circle cx="${x}" cy="${y}" r="${k.w / 2}"/>` : `<rect x="${x - k.w / 2}" y="${y - k.h / 2}" width="${k.w}" height="${k.h}"/>`;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 3}mm" height="${h * 3}mm" font-family="sans-serif" font-size="3.4">\n<style>.o{fill:none;stroke:#111;stroke-width:.5}.c{fill:#f2a65a55;stroke:#c2410c;stroke-width:.35}.d line{stroke:#2563eb;stroke-width:.25}.d text{fill:#2563eb}.h{fill:none;stroke:#888;stroke-width:.3;stroke-dasharray:2 1.5}</style>\n`;
-  s += `<text x="${pad}" y="${pad - 8}" font-size="4.5" font-weight="700">${(c.title || 'Boîtier').replace(/[<&]/g, '')} — plans (mm)</text>\n`;
+  s += `<text x="${pad}" y="${pad - 8}" font-size="4.5" font-weight="700">${et(lang, 'svg_title', (c.title || et(lang, 'svg_def')).replace(/[<&]/g, ''))}</text>\n`;
   // dessus
   const cx = ox0 + W / 2, cy = oy0 + Hh / 2; s += `<g><rect class="o" x="${ox0}" y="${oy0}" width="${W}" height="${Hh}" rx="${p.radius}"/><rect class="h" x="${cx - d.innerW / 2}" y="${cy - d.innerH / 2}" width="${d.innerW}" height="${d.innerH}" rx="${Math.max(0.5, p.radius - p.wall)}"/><rect class="h" x="${cx - d.pcbW / 2}" y="${cy - d.pcbH / 2}" width="${d.pcbW}" height="${d.pcbH}"/>`;
   for (const k of cuts.filter(k => k.face === 'top')) s += `<g class="c">${shape(k, cx + k.a, cy - k.b)}</g>`;
@@ -169,22 +171,21 @@ export function dxf(c: Circuit, p: EncParams): string {
   return `0\nSECTION\n2\nENTITIES\n${ents.join('\n')}\n0\nENDSEC\n0\nEOF\n`;
 }
 export interface Vol { tray: number; lid: number } // cm³
-export function datasheet(c: Circuit, p: EncParams, vol?: Vol): string {
-  const m = modelOf(c, p), d = m.dims; const S = SCREWS[p.screw]; const cuts = p.cutouts.filter(k => k.on); const ρ = DENSITY[p.material];
+export function datasheet(c: Circuit, p: EncParams, vol?: Vol, lang: Lang = 'fr'): string {
+  const m = modelOf(c, p), d = m.dims; const S = SCREWS[p.screw]; const cuts = p.cutouts.filter(k => k.on); const ρ = DENSITY[p.material]; const T = (k: string, ...a: (string | number)[]) => et(lang, k, ...a);
+  const face = (k: Face) => T('face_' + k);
   const screwLen = Math.ceil((d.trayH - d.zPcbTop + BOARD_T + Math.min(9, d.standoff) - 1 + p.lid) / 2) * 2; void S;
-  const mass = vol ? (vol.tray + vol.lid) * ρ * 0.45 : 0;
-  const L = [`# Fiche de fabrication — boîtier « ${c.title || 'circuit'} »`, '', `Généré par Électron Mouvement. Toutes les cotes sont en millimètres.`, '',
-    '## Cotes', '| Élément | Valeur |', '|---|---|', `| Circuit imprimé | ${f(d.pcbW)} × ${f(d.pcbH)} mm, épaisseur 1,6 mm, ${d.hasHoles ? '4 trous de fixation M3 (Ø 3,2 mm) aux coins' : '**sans trous de fixation**'} |`,
-    `| Composants au-dessus de la carte | ${f(d.env.top)} mm au plus |`, `| Pattes et composants sous la carte | ${f(d.env.bottom)} mm au plus |`, `| Cavité intérieure | ${f(d.innerW)} × ${f(d.innerH)} × ${f(d.trayH - p.floor)} mm |`,
-    `| **Boîtier hors tout** | **${f(d.outerW)} × ${f(d.outerH)} × ${f(d.totalH)} mm** |`, `| Parois / fond / couvercle | ${p.wall} / ${p.floor} / ${p.lid} mm |`, `| Jeu carte–paroi | ${p.gapX} mm (X), ${p.gapY} mm (Y) |`,
-    `| Plots de la carte | hauteur ${f(d.standoff)} mm, Ø 6 mm, pilote Ø ${S.pilot} mm |`, `| Rayon des angles | ${p.radius} mm |`, '',
-    '## Montage', `1. Poser la carte sur les ${d.holes.length || 4} plots (trous de fixation en face des pilotes).`, `2. Poser le couvercle : les colonnettes appuient sur la carte, le jonc s'emboîte dans la base.`,
-    `3. Visser ${d.holes.length || 4} vis ${p.screw} × ${screwLen} mm (tête cylindrique ou bombée, Ø de tête ≤ ${S.head} mm) à travers le couvercle, la carte et dans les plots (vis à plastique ou taraudage direct).`, '',
-    '## Ouvertures', cuts.length ? '| Repère | Face | Forme | Position | Taille |\n|---|---|---|---|---|\n' + cuts.map(k => `| ${k.label} | ${face[k.face]} | ${k.shape === 'round' ? 'ronde' : 'rectangulaire'} | ${k.face === 'top' || k.face === 'bottom' ? `x ${f(k.a)}, y ${f(k.b)}` : k.face === 'front' || k.face === 'back' ? `x ${f(k.a)}, z ${f(k.b)}` : `y ${f(k.a)}, z ${f(k.b)}`} | ${k.shape === 'round' ? 'Ø ' + f(k.w) : f(k.w) + ' × ' + f(k.h)} |`).join('\n') : 'Aucune.', '',
-    '## Impression 3D', `- Matière : ${p.material}. Buse 0,4 mm, hauteur de couche 0,2 mm, 3 périmètres, remplissage 20 %, sans supports.`, '- Base : à imprimer fond sur le plateau.', '- Couvercle : à imprimer **retourné** (face plane sur le plateau, colonnettes vers le haut).',
-    `- Compensation : jeu d'emboîtement 0,25 mm ; ajuster si l'imprimante est très précise ou très généreuse.`,
-    vol ? `- Matière estimée : base ${vol.tray.toFixed(1)} cm³ + couvercle ${vol.lid.toFixed(1)} cm³ (plein) ; avec 20 % de remplissage et 3 parois, environ ${mass.toFixed(0)} g de ${p.material}.` : '',
-    '', '## Fichiers fournis', '- `*.stl` : base, couvercle, plateau d\'impression (couvercle retourné).', '- `*.3mf` : base et couvercle en un seul fichier, unités en mm.', '- `*.scad` : version paramétrique pour OpenSCAD.', '- `*-plans.svg` : plans cotés (dessus, face, côté).', '- `*-gabarits.dxf` : six panneaux à plat, contours et ouvertures (découpe laser / fraisage).', '',
-    '> Vérifiez les cotes sur la carte réelle avant d\'imprimer : les modèles 3D des composants sont indicatifs.'];
+  const mass = vol ? (vol.tray + vol.lid) * ρ * 0.45 : 0; const mat = matName(lang, p.material); const nh = d.holes.length || 4;
+  const L = [`# ${T('title', c.title || 'circuit')}`, '', T('gen'), '',
+    `## ${T('h_dims')}`, `| ${T('c_el')} | ${T('c_val')} |`, '|---|---|', `| ${T('r_pcb')} | ${T('pcb_val', f(d.pcbW), f(d.pcbH), d.hasHoles ? T('holes_yes') : T('holes_no'))} |`,
+    `| ${T('r_top')} | ${T('v_top', f(d.env.top))} |`, `| ${T('r_bot')} | ${T('v_top', f(d.env.bottom))} |`, `| ${T('r_cav')} | ${f(d.innerW)} × ${f(d.innerH)} × ${f(d.trayH - p.floor)} mm |`,
+    `| **${T('r_out')}** | **${f(d.outerW)} × ${f(d.outerH)} × ${f(d.totalH)} mm** |`, `| ${T('r_wall')} | ${p.wall} / ${p.floor} / ${p.lid} mm |`, `| ${T('r_gap')} | ${T('v_gap', p.gapX, p.gapY)} |`,
+    `| ${T('r_stand')} | ${T('v_stand', f(d.standoff), S.pilot)} |`, `| ${T('r_rad')} | ${p.radius} mm |`, '',
+    `## ${T('h_mount')}`, `1. ${T('m1', nh)}`, `2. ${T('m2')}`, `3. ${T('m3', nh, p.screw, screwLen, S.head)}`, '',
+    `## ${T('h_open')}`, cuts.length ? `| ${T('o_cols').split(' | ').join(' | ')} |\n|---|---|---|---|---|\n` + cuts.map(k => `| ${k.label} | ${face(k.face)} | ${k.shape === 'round' ? T('o_round') : T('o_rect')} | ${k.face === 'top' || k.face === 'bottom' ? `x ${f(k.a)}, y ${f(k.b)}` : k.face === 'front' || k.face === 'back' ? `x ${f(k.a)}, z ${f(k.b)}` : `y ${f(k.a)}, z ${f(k.b)}`} | ${k.shape === 'round' ? 'Ø ' + f(k.w) : f(k.w) + ' × ' + f(k.h)} |`).join('\n') : T('o_none'), '',
+    `## ${T('h_print')}`, `- ${T('p_mat', mat)}`, `- ${T('p_base')}`, `- ${T('p_lid')}`, `- ${T('p_comp')}`,
+    vol ? `- ${T('p_est', vol.tray.toFixed(1), vol.lid.toFixed(1), mass.toFixed(0), mat)}` : '',
+    '', `## ${T('h_files')}`, `- ${T('f_stl')}`, `- ${T('f_3mf')}`, `- ${T('f_scad')}`, `- ${T('f_svg')}`, `- ${T('f_dxf')}`, '',
+    `> ${T('warn')}`];
   return L.filter(x => x !== undefined).join('\n') + '\n';
 }

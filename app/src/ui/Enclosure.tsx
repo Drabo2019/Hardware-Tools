@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { Circuit } from '../core/circuit';
 import { FACES, SCREWS, DENSITY, autoCutouts, cutPrims, datasheet, dimsOf, dxf, encOf, modelOf, planSvg, scad, type Cutout, type EncParams, type Face } from '../core/enclosure';
+import { matName } from '../core/encText';
 import { pcbKey } from '../core/pcb';
 import { zip } from '../export/gerber';
 import { bounds, merge, obj, place, stl, threeMf, volume, type Mesh } from '../export/mesh';
@@ -69,7 +70,7 @@ export default function Enclosure({ t, lang, circuit, setCircuit }: { t: Dict; l
       if (!drag) return; const r = s.renderer.domElement.getBoundingClientRect(); const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), s.camera);
       const q = new THREE.Vector3(); if (!rc.ray.intersectPlane(drag.plane, q)) return; const dist = r1(q.sub(drag.p0).dot(drag.n)); const lim = { headroom: [0, 40], floor: [1, 12], gapX: [0.2, 30], gapY: [0.2, 30] }[drag.key];
       const v = Math.min(lim[1], Math.max(lim[0], r1(drag.v0 + dist))); if (v !== live.current.P[drag.key]) live.current.setCircuit({ ...live.current.circuit, enclosure: { ...live.current.P, [drag.key]: v } });
-      setNote(`${x['p_' + drag.key.toLowerCase()]} : ${v.toFixed(1)} mm (${dist >= 0 ? '+' : ''}${dist.toFixed(1)})`);
+      setNote(`${x['p_' + drag.key.toLowerCase()]} : \u2066${v.toFixed(1)} mm (${dist >= 0 ? '+' : ''}${dist.toFixed(1)})\u2069`);
     };
     const onUp = (e: PointerEvent) => {
       ptrs.delete(e.pointerId); pend = null; s.controls.enabled = true; if (drag) { drag = null; setNote(''); return; }
@@ -150,7 +151,7 @@ export default function Enclosure({ t, lang, circuit, setCircuit }: { t: Dict; l
   const plate = () => { const m = need(); return merge('plateau', [m.tray, place(m.lid, D.outerW + 12, 0, D.totalH, true)]); };
   const files = () => { const m = need(); const v = { tray: volume(m.tray) / 1000, lid: volume(m.lid) / 1000 };
     return [{ name: `${base}-base.stl`, data: stl(m.tray) }, { name: `${base}-couvercle.stl`, data: stl(m.lid) }, { name: `${base}-plateau.stl`, data: stl(plate()) }, { name: `${base}.3mf`, data: threeMf([m.tray, m.lid]) },
-      { name: `${base}.obj`, text: obj([m.tray, m.lid]) }, { name: `${base}.scad`, text: scad(circuit, P) }, { name: `${base}-plans.svg`, text: planSvg(circuit, P) }, { name: `${base}-gabarits.dxf`, text: dxf(circuit, P) }, { name: `${base}-fiche.md`, text: datasheet(circuit, P, v) }]; };
+      { name: `${base}.obj`, text: obj([m.tray, m.lid]) }, { name: `${base}.scad`, text: scad(circuit, P, lang) }, { name: `${base}-plans.svg`, text: planSvg(circuit, P, lang) }, { name: `${base}-gabarits.dxf`, text: dxf(circuit, P) }, { name: `${base}-fiche.md`, text: datasheet(circuit, P, v, lang) }]; };
   const run = (f: () => void) => { try { f(); setErr(''); } catch (e) { setErr((e as Error).message); } };
   const one = (suffix: string) => run(() => { const f = files().find(q => q.name.endsWith(suffix))!; save(f.name, (f.data as unknown as BlobPart) ?? f.text ?? '', f.name.endsWith('.stl') || f.name.endsWith('.3mf') ? 'application/octet-stream' : 'text/plain'); });
   const all = () => run(() => save(`${base}-boitier.zip`, zip(files()) as unknown as BlobPart, 'application/zip'));
@@ -178,10 +179,10 @@ export default function Enclosure({ t, lang, circuit, setCircuit }: { t: Dict; l
       <div className="card"><strong>{x.e_params}</strong>
         <div className="grid2">{nField(x.p_wall, 'wall', 1.2, 6)}{nField(x.p_floor, 'floor', 1, 12)}{nField(x.p_lid, 'lid', 1.2, 8)}{nField(x.p_radius, 'radius', 0, 15)}{nField(x.p_gapx, 'gapX', 0.2, 30)}{nField(x.p_gapy, 'gapY', 0.2, 30)}{nField(x.p_headroom, 'headroom', 0, 40)}
           <label className="nf">{x.p_standoff}<input type="number" step={0.5} min={0} max={30} value={P.standoff} onChange={e => num('standoff', 0, 30)(e.target.value)} title={x.p_auto} /></label></div>
-        <p className="hint" style={{ margin: '2px 0' }}>{x.p_standoff_now} {D.standoff.toFixed(1)} mm {P.standoff === 0 ? `(${x.p_auto})` : ''}</p>
+        <p className="hint" style={{ margin: '2px 0' }}>{x.p_standoff_now} <bdi dir="ltr">{D.standoff.toFixed(1)} mm</bdi> {P.standoff === 0 ? `(${x.p_auto})` : ''}</p>
         <label>{x.p_screw}<select value={P.screw} onChange={e => patch({ screw: e.target.value as EncParams['screw'] })}>{Object.keys(SCREWS).map(k => <option key={k}>{k}</option>)}</select></label>
         <label>{x.p_vent}<select value={P.vent} onChange={e => patch({ vent: e.target.value as EncParams['vent'] })}><option value="none">{x.vent_none}</option><option value="lid">{x.vent_lid}</option><option value="sides">{x.vent_sides}</option></select></label>
-        <label>{x.p_material}<select value={P.material} onChange={e => patch({ material: e.target.value as EncParams['material'] })}>{Object.keys(DENSITY).map(k => <option key={k}>{k}</option>)}</select></label>
+        <label>{x.p_material}<select value={P.material} onChange={e => patch({ material: e.target.value as EncParams['material'] })}>{Object.keys(DENSITY).map(k => <option key={k} value={k}>{matName(lang, k)}</option>)}</select></label>
         <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" style={{ width: 'auto' }} checked={D.hasHoles} onChange={e => setCircuit({ ...circuit, board: { ...(circuit.board as object), holes: e.target.checked || undefined } as never })} />{x.holes}</label>
         <button style={{ marginTop: 8, width: '100%' }} onClick={regen}>↻ {x.regen}</button></div>
       <div className="card"><strong>{x.e_display}</strong>
@@ -195,7 +196,7 @@ export default function Enclosure({ t, lang, circuit, setCircuit }: { t: Dict; l
     <div className="work">
       <div className="v3d"><div className="v3dhost" ref={host} />
         <div className="vinfo" role="status">{note || x['hint_' + tool]}</div>
-        <div ref={lab} className="mlabel" style={{ display: 'none' }}>{dist && `${dist.d.toFixed(1)} mm`}{dist && <small> · X {dist.dx.toFixed(1)} Y {dist.dy.toFixed(1)} Z {dist.dz.toFixed(1)}</small>}</div>
+        <div ref={lab} className="mlabel" dir="ltr" style={{ display: 'none' }}>{dist && `${dist.d.toFixed(1)} mm`}{dist && <small> · X {dist.dx.toFixed(1)} Y {dist.dy.toFixed(1)} Z {dist.dz.toFixed(1)}</small>}</div>
         {err && <p className="err verr" role="alert">{err}</p>}</div>
     </div>
     <aside className="right">
@@ -208,8 +209,8 @@ export default function Enclosure({ t, lang, circuit, setCircuit }: { t: Dict; l
         </ul></div>
       <div className="card" aria-live="polite"><strong>{x.e_info}</strong>
         {!sel && <p className="hint">{x.info_none}</p>}
-        {(sel?.k === 'tray' || sel?.k === 'lid') && <p style={{ margin: '6px 0 0' }}>{sel.k === 'tray' ? x.o_tray : x.o_lid}<br />{D.outerW.toFixed(1)} × {D.outerH.toFixed(1)} × {(sel.k === 'tray' ? D.trayH : P.lid).toFixed(1)} mm<br />{vol ? `${(sel.k === 'tray' ? vol.tray : vol.lid).toFixed(1)} cm³` : ''}</p>}
-        {sel?.k === 'board' && <p style={{ margin: '6px 0 0' }}>{x.o_board}<br />{D.pcbW.toFixed(1)} × {D.pcbH.toFixed(1)} × 1,6 mm<br />{x.height} {(1.6 + D.env.top).toFixed(1)} mm</p>}
+        {(sel?.k === 'tray' || sel?.k === 'lid') && <p style={{ margin: '6px 0 0' }}>{sel.k === 'tray' ? x.o_tray : x.o_lid}<br /><bdi dir="ltr">{D.outerW.toFixed(1)} × {D.outerH.toFixed(1)} × {(sel.k === 'tray' ? D.trayH : P.lid).toFixed(1)} mm</bdi><br />{vol ? <bdi dir="ltr">{(sel.k === 'tray' ? vol.tray : vol.lid).toFixed(1)} cm³</bdi> : ''}</p>}
+        {sel?.k === 'board' && <p style={{ margin: '6px 0 0' }}>{x.o_board}<br /><bdi dir="ltr">{D.pcbW.toFixed(1)} × {D.pcbH.toFixed(1)} × 1,6 mm</bdi><br />{x.height} <bdi dir="ltr">{(1.6 + D.env.top).toFixed(1)} mm</bdi></p>}
         {selPart && <p style={{ margin: '6px 0 0' }}><b>{selPart.label}</b> · {selPart.type}{Object.values(selPart.props)[0] ? ' · ' + Object.values(selPart.props)[0] : ''}</p>}
         {selCut && <div style={{ marginTop: 6 }}>
           <label>{x.cut_label}<input value={selCut.label} onChange={e => setCut(selCut.id, { label: e.target.value })} /></label>
@@ -219,7 +220,7 @@ export default function Enclosure({ t, lang, circuit, setCircuit }: { t: Dict; l
           <button style={{ marginTop: 6 }} onClick={() => { patch({ cutouts: P.cutouts.filter(k => k.id !== selCut.id) }); setSel(null); }}>🗑 {x.cut_del}</button></div>}
       </div>
       <div className="card"><strong>{x.e_size}</strong>
-        <p style={{ margin: '6px 0 0' }}>{D.outerW.toFixed(1)} × {D.outerH.toFixed(1)} × {D.totalH.toFixed(1)} mm<br /><span className="hint">{x.size_in} {D.innerW.toFixed(1)} × {D.innerH.toFixed(1)} mm · PCB {D.pcbW.toFixed(1)} × {D.pcbH.toFixed(1)} mm</span>{vol && <><br /><span className="hint">{(vol.tray + vol.lid).toFixed(1)} cm³ · ≈ {mass.toFixed(0)} g {P.material}</span></>}</p>
+        <p style={{ margin: '6px 0 0' }}><bdi dir="ltr">{D.outerW.toFixed(1)} × {D.outerH.toFixed(1)} × {D.totalH.toFixed(1)} mm</bdi><br /><span className="hint">{x.size_in} <bdi dir="ltr">{D.innerW.toFixed(1)} × {D.innerH.toFixed(1)} mm</bdi> · <bdi dir="ltr">PCB {D.pcbW.toFixed(1)} × {D.pcbH.toFixed(1)} mm</bdi></span>{vol && <><br /><span className="hint"><bdi dir="ltr">{(vol.tray + vol.lid).toFixed(1)} cm³ · ≈ {mass.toFixed(0)} g</bdi> {matName(lang, P.material)}</span></>}</p>
         <ul className="chk">{checks.map(([ok, m], i) => <li key={i} className={ok ? 'ok' : 'warn'}>{ok ? '✓' : '⚠'} {m}</li>)}</ul></div>
       <div className="card"><strong>{x.e_export}</strong>
         <div className="exg"><button onClick={() => one('-base.stl')}>STL · {x.ex_base}</button><button onClick={() => one('-couvercle.stl')}>STL · {x.ex_lid}</button><button onClick={() => one('-plateau.stl')}>STL · {x.ex_plate}</button><button onClick={() => one('.3mf')}>3MF</button><button onClick={() => one('.obj')}>OBJ</button>

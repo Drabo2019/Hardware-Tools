@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { autoCutouts, dimsOf, encOf, modelOf, planSvg, dxf, scad, datasheet, defaults } from '../src/core/enclosure';
 import { envelope } from '../src/core/model3d';
+import { et, matName } from '../src/core/encText';
+import type { Lang } from '../src/i18n';
 import { sync } from '../src/core/sync';
 import { sample555 } from '../src/core/sample555';
 import { sampleRelay } from '../src/core/sampleRelay';
@@ -24,6 +26,20 @@ for (const [name, mk] of [['555', sample555], ['relais', sampleRelay]] as const)
   assert.ok(stl(tray).length === 84 + 50 * triCount(tray)); assert.match(obj([tray, lid]), /^# Electron/); assert.equal(String.fromCharCode(...threeMf([tray, lid]).slice(0, 2)), 'PK');
   const plate = merge('plateau', [tray, place(lid, d.outerW + 10, 0, d.totalH, true)]); assert.ok(bounds(plate).min[2] > -0.01, 'plateau : tout au-dessus de z = 0'); void plate;
   assert.match(scad(c, p), /module base/); assert.match(planSvg(c, p), /<svg/); assert.match(dxf(c, p), /SECTION/); assert.match(datasheet(c, p, { tray: vt, lid: vl }), /Fiche de fabrication/);
+}
+// fichiers exportés : une version par langue, sans marqueur oublié, réellement traduite
+{
+  let c = sync(sample555(), 'schematic'); c = { ...c, board: { ...(c.board as object), holes: true } as never };
+  const p = { ...encOf(c), material: 'resin' as const }; const fr = datasheet(c, p, { tray: 3, lid: 4 }, 'fr');
+  for (const l of ['fr', 'en', 'de', 'pt', 'ar', 'sw'] as Lang[]) {
+    const out = { fiche: datasheet(c, p, { tray: 3, lid: 4 }, l), scad: scad(c, p, l), svg: planSvg(c, p, l) };
+    for (const [k, v] of Object.entries(out)) { assert.ok(!/\{\d\}/.test(v), l + ' ' + k + ' : marqueur {n} oublié'); assert.ok(!/undefined|NaN/.test(v), l + ' ' + k + ' : undefined/NaN'); }
+    assert.match(out.scad, /module base/); assert.match(out.svg, /<svg/); assert.ok(out.fiche.includes(matName(l, 'resin')), l + ' : matière traduite');
+    if (l !== 'fr') { assert.notEqual(out.fiche, fr, l + ' : fiche différente du français'); assert.ok(!out.fiche.includes('Fiche de fabrication'), l + ' : titre non traduit'); assert.ok(!out.svg.includes('Face avant'), l + ' : plans non traduits'); }
+    const n = (t: string) => (t.match(/^\|/gm) || []).length; assert.equal(n(out.fiche), n(fr), l + ' : mêmes tableaux que le français');
+  }
+  assert.match(datasheet(c, p, undefined, 'ar'), /[\u0600-\u06FF]/); assert.equal(et('ar', 'cle_inconnue'), 'cle_inconnue'); assert.equal(et('sw', 'face_top'), 'Juu (kifuniko)');
+  assert.equal(matName('en', 'PLA'), 'PLA'); assert.equal(matName('ar', 'resin'), 'راتنج');
 }
 assert.equal(defaults().wall, 2.4);
 console.log('tests boîtier OK');
