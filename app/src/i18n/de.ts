@@ -2,6 +2,7 @@ import type en from './en';
 import qz from './qz-de';
 import bi from './bi-de';
 const de: typeof en = {
+  part_names: {},
   app: 'Électron Mouvement', tagline: 'Die Elektronikwerkstatt für die Hosentasche',
   tab_view: 'Schaltung', tab_ai: 'KI-Assistent', tab_community: 'Community', tab_modules: 'Module', tab_about: 'Lizenzen',
   example: 'Beispiel', save: 'Speichern', view: 'Ansicht', parts: 'Bauteile', wires: 'Leitungen',

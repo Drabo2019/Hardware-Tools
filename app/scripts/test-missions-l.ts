@@ -1,6 +1,9 @@
 // Chaque traduction de mission doit suivre la structure du français : mêmes étapes, mêmes aides, mêmes options de quiz.
 import { MISSIONS } from '../src/core/missions';
 import { MISSIONS_L, localStart } from '../src/core/missionsL';
+import { LIB } from '../src/core/library';
+import pt from '../src/i18n/pt';
+import sw from '../src/i18n/sw';
 let bad = 0;
 for (const [lang, all] of Object.entries(MISSIONS_L)) for (const m of MISSIONS) {
   const L = all[m.id]; const err = (s: string) => { bad++; console.log(`✗ ${lang}/${m.id}: ${s}`); };
@@ -19,5 +22,10 @@ for (const lang of Object.keys(MISSIONS_L)) for (const m of MISSIONS) {
   if (code(fr)) { const [a, b] = [code(fr)!, code(c)!]; if (a.split('\n').slice(0).filter((l, i) => l !== b.split('\n')[i]).length !== 1) err('consigne du programme'); }
   if (JSON.stringify(c.wires) !== JSON.stringify(fr.wires) || c.parts.length !== fr.parts.length) err('circuit modifié');
 }
+// noms du catalogue : mêmes pièces dans les deux langues, toutes connues de la bibliothèque, aucune vide
+const [a, b] = [Object.keys(pt.part_names).sort(), Object.keys(sw.part_names).sort()];
+if (a.join() !== b.join()) { bad++; console.log('✗ noms de pièces : pt et sw diffèrent'); }
+for (const k of a) if (!LIB[k] || !pt.part_names[k] || !sw.part_names[k]) { bad++; console.log('✗ nom de pièce', k); }
+for (const k of ['resistor', 'capacitor', 'led', 'diode', 'battery', 'ground', 'button', 'npn', 'relay', 'potentiometer', 'buzzer', 'servo', 'motor', 'dip8', 'connector4']) if (!a.includes(k)) { bad++; console.log('✗ nom manquant', k); }
 if (bad) process.exit(1);
 console.log('✓ missions pt/sw cohérentes avec le français');

@@ -1,5 +1,6 @@
 import type { BoardId, Text } from '../core/boardinfo';
 export default {
+  part_names: {} as Record<string, string>,
   app: 'Électron Mouvement', tagline: 'The electronics workshop that fits in your pocket',
   tab_view: 'Circuit', tab_ai: 'AI assistant', tab_community: 'Community', tab_modules: 'Modules', tab_about: 'Licenses',
   example: 'Example', save: 'Save', view: 'View', parts: 'parts', wires: 'wires',

@@ -1,5 +1,6 @@
 import type { BoardId, Text } from '../core/boardinfo';
 export default {
+  part_names: {} as Record<string, string>, // noms du catalogue traduits (vide : noms de core/library.ts)
   app: 'Électron Mouvement', tagline: "L'atelier d'électronique qui tient dans la poche",
   tab_view: 'Circuit', tab_ai: 'Assistant IA', tab_community: 'Communauté', tab_modules: 'Modules', tab_about: 'Licences',
   example: 'Exemple', save: 'Enregistrer', view: 'Vue', parts: 'pièces', wires: 'fils',
