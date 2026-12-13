@@ -1,7 +1,7 @@
 // Chaque traduction de mission doit suivre la structure du français : mêmes étapes, mêmes aides, mêmes options de quiz.
 import { MISSIONS } from '../src/core/missions';
 import { MISSIONS_L, localStart } from '../src/core/missionsL';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { trAr } from '../src/core/errAr';
 import { trDe } from '../src/core/errDe';
 import { trPt } from '../src/core/errPt';
@@ -42,7 +42,7 @@ for (const k of a) if (fr.part_names[k] !== LIB[k]?.name) { bad++; console.log('
 for (const k of a) if (!LIB[k] || ![fr, pt, sw, en, de, ar, es].every(d => d.part_names[k])) { bad++; console.log('✗ nom de pièce', k); }
 for (const k of ['resistor', 'capacitor', 'led', 'diode', 'battery', 'ground', 'button', 'npn', 'relay', 'potentiometer', 'buzzer', 'servo', 'motor', 'dip8', 'connector4']) if (!a.includes(k)) { bad++; console.log('✗ nom manquant', k); }
 // titres de la documentation : une entrée pour chaque note du vault, dans chaque langue traduite
-const notes = readdirSync('../vault').filter(f => f.endsWith('.md') && !/-(en|de|pt|ar|sw|es)\.md$/.test(f)).map(f => f.slice(0, -3));
+const notes = readdirSync(existsSync('docs') ? 'docs' : '../vault').filter(f => f.endsWith('.md') && !/-(en|de|pt|ar|sw|es)\.md$/.test(f)).map(f => f.slice(0, -3));
 for (const lang of ['fr', 'en', 'de', 'ar', 'pt', 'sw', 'es']) for (const n of notes) if (!DOCS_TITLES[lang]?.[n]) { bad++; console.log(`✗ titre ${lang}/${n} manquant`); }
 for (const lang of ['fr', 'en', 'de', 'ar', 'pt', 'sw', 'es']) for (const n of Object.keys(DOCS_TITLES[lang]!)) if (!notes.includes(n)) { bad++; console.log(`✗ titre ${lang}/${n} sans note`); }
 // Messages d'erreur des interpréteurs : chaque message français écrit dans sketch.ts / python.ts doit avoir sa traduction arabe.
