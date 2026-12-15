@@ -51,3 +51,15 @@ const L = lines(supply, 20e-9, 30e6, f => 50 * leak(d.caps, 'bb', f), 150e3, 900
 assert.ok(zPdn([], 'bb', 1e6) > 100, 'sans condensateur, l\'impédance reste élevée');
 assert.ok(GEAR.length >= 12 && GEAR.every(g => g.how.fr.length && g.how.en.length));
 console.log('tests plaque étendue OK');
+
+// traductions : chaque langue couvre toute la liste anglaise, et chaque texte utilisé dans le code y figure
+import { readFileSync } from 'node:fs';
+import { BT_EN, BT_TABLES, bt } from '../src/ui/bt';
+for (const [l, t] of Object.entries(BT_TABLES)) assert.equal(t.length, BT_EN.length, `${l} : même nombre de textes`);
+const used = ['src/ui/Analysis.tsx', 'src/ui/Breadboard.tsx'].flatMap(f => [...readFileSync(f, 'utf8').matchAll(/\b[TL]\('(?:[^'\\]|\\.)*',\s*'((?:[^'\\]|\\.)*)'/g)].map(m => m[1].replace(/\\'/g, "'")));
+const missing = used.filter(s => !BT_EN.includes(s)); assert.deepEqual(missing, [], 'textes sans traduction');
+assert.equal(bt('de', 'Oscilloscope screen'), 'Oszilloskop-Bildschirm'); assert.equal(bt('es', 'Close'), 'Cerrar'); assert.equal(bt('xx', 'Close'), 'Close');
+console.log('traductions OK', used.length);
+import { TIERS, TIPS } from '../src/core/emcgear';
+const gearEn = [...GEAR.flatMap(g => [g.name.en, g.role.en, g.spec.en, g.tip.en, ...g.how.en]), ...Object.values(TIERS).map(t => t.en), ...TIPS.map(t => t.en)];
+assert.deepEqual(gearEn.filter(s => !BT_EN.includes(s)), [], 'fiches d\'équipement sans traduction');

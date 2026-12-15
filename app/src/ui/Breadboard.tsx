@@ -5,6 +5,7 @@ import { LIB, fmt, icOf, npnOf, parseValue } from '../core/library';
 import { buildNetlist } from '../sim/netlist';
 import { capture, column, diodeTest, resistance, withBench, type Gen } from '../sim/capture';
 import { dBuAm, hField, si } from '../core/emc';
+import { pick } from './bt';
 import Analysis, { useEmc, type Bench, type ScopeData } from './Analysis';
 import PartArt from './PartArt';
 import { NextStep, Palette, Project, useKeys, useZoom } from './bench';
@@ -58,7 +59,7 @@ const BoardBody = ({ cols, cu }: { cols: number; cu: boolean }) => { const L = (
 </g>; };
 
 export default function Breadboard({ t, lang, circuit, setCircuit }: { t: Dict; lang: Lang; circuit: Circuit; setCircuit: (c: Circuit) => void }) {
-  const x = xt(lang); const L = (a: string, b: string) => lang === 'fr' ? a : b; syncBoard(circuit);
+  const x = xt(lang); const L = (a: string, b: string) => pick(lang, a, b); syncBoard(circuit);
   const [sel, setSel] = useState<{ k: 'part' | 'wire'; id: number } | null>(null); const [pend, setPend] = useState<string | null>(null);
   const [probing, setProbing] = useState<'red' | 'black' | 'ch1' | 'ch2' | 'gen' | 'nf' | null>(null);
   const [panel, setPanel] = useState(false), [tab, setTab] = useState('scope'), [big, setBig] = useState(false);

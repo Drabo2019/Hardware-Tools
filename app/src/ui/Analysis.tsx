@@ -6,6 +6,7 @@ import { LIMITS, SUBS, analyze, decoupling, hField, leak, limitAt, lines, measur
 import { GEAR, TIERS, TIPS, type Tier } from '../core/emcgear';
 import { capture, column, type Cap, type Gen } from '../sim/capture';
 import type { Netlist } from '../sim/netlist';
+import { pick as tx, bt } from './bt';
 import { ScopeScreen, type DmmMode, type Trace } from './Instruments';
 
 export interface Bench {
@@ -45,7 +46,7 @@ const Axis = ({ x0, y0, w, h, fa, fb, ya, yb, unit }: { x0: number; y0: number; 
 };
 
 export default function Analysis({ lang, circuit, B, setB, sc, emc, nl, tab, setTab, big, setBig, onClose, pick }: { lang: string; circuit: Circuit; B: Bench; setB: (q: Partial<Bench>) => void; sc: ScopeData; emc: EmcData | null; nl: Netlist | null; tab: string; setTab: (t: string) => void; big: boolean; setBig: (b: boolean) => void; onClose: () => void; pick: () => void }) {
-  const fr = lang === 'fr'; const T = (a: string, b: string) => fr ? a : b;
+  const T = (a: string, b: string) => tx(lang, a, b);
   const sub: Sub = B.sub ?? 'bb';
   return <div className="anal" style={{ height: big ? '100%' : '56%' }} role="region" aria-label={T('Fenêtre d\'analyse', 'Analysis window')}>
     <div className="anal-bar">
@@ -55,7 +56,7 @@ export default function Analysis({ lang, circuit, B, setB, sc, emc, nl, tab, set
       {tab === 'scope' && <ScopeTab T={T} B={B} setB={setB} sc={sc} />}
       {tab === 'sa' && <SaTab T={T} circuit={circuit} B={B} setB={setB} emc={emc} sub={sub} pick={pick} nl={nl} />}
       {tab === 'par' && <ParTab T={T} circuit={circuit} B={B} setB={setB} sub={sub} />}
-      {tab === 'gear' && <GearTab T={T} fr={fr} />}
+      {tab === 'gear' && <GearTab T={T} lang={lang} />}
     </div></div>;
 }
 
@@ -171,11 +172,11 @@ function ParTab({ T, circuit, B, setB, sub }: { T: (a: string, b: string) => str
 }
 
 // ─── Guide des équipements ───
-function GearTab({ T, fr }: { T: (a: string, b: string) => string; fr: boolean }) {
-  const [tier, setTier] = useState<Tier | ''>(''); const L = (o: { fr: string; en: string }) => fr ? o.fr : o.en;
+function GearTab({ T, lang }: { T: (a: string, b: string) => string; lang: string }) {
+  const [tier, setTier] = useState<Tier | ''>(''); const L = (o: { fr: string; en: string }) => tx(lang, o.fr, o.en);
   return <div><div className="seg" style={{ marginBottom: 8 }}>{(['', 'start', 'pro', 'lab'] as const).map(k => <button key={k} aria-pressed={tier === k} onClick={() => setTier(k)}>{k ? L(TIERS[k]) : T('Tous', 'All')}</button>)}</div>
     <div className="anal-gear">{GEAR.filter(g => !tier || g.tier === tier).map(g => <details key={g.id} className="card"><summary><b>{g.icon} {L(g.name)}</b> <span className="hint">· {L(TIERS[g.tier])}{g.sim ? ' · ' + T('dans le simulateur', 'in the simulator') : ''}</span></summary>
       <p style={{ margin: '6px 0' }}>{L(g.role)}</p><p className="hint" style={{ margin: '2px 0' }}><b>{T('Références', 'Reference models')}</b> : {g.models}</p><p className="hint" style={{ margin: '2px 0' }}>{L(g.spec)}{g.std ? ` · ${g.std}` : ''}</p>
-      <ol style={{ margin: '6px 0', paddingInlineStart: 20 }}>{(fr ? g.how.fr : g.how.en).map((h, i) => <li key={i}>{h}</li>)}</ol><p style={{ margin: 0 }}>💡 {L(g.tip)}</p></details>)}</div>
+      <ol style={{ margin: '6px 0', paddingInlineStart: 20 }}>{g.how.en.map((h, i) => <li key={i}>{lang === 'fr' ? g.how.fr[i] : bt(lang, h)}</li>)}</ol><p style={{ margin: 0 }}>💡 {L(g.tip)}</p></details>)}</div>
     <p className="hint">{T('Caractéristiques indicatives : vérifiez toujours la fiche du constructeur et la norme applicable avant un achat ou un essai.', 'Indicative figures: always check the manufacturer datasheet and the applicable standard before buying or testing.')}</p></div>;
 }
