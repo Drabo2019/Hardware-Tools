@@ -39,6 +39,7 @@ git(['fetch', '-q', 'origin'], pub); git(['checkout', '-q', 'main'], pub); git([
 // 3. Copie
 for (const d of ['src', 'public', 'scripts']) { rmSync(join(pub, d), { recursive: true, force: true }); cpSync(join(src, 'app', d), join(pub, d), { recursive: true }); }
 for (const f of ['index.html', 'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts']) cpSync(join(src, 'app', f), join(pub, f));
+if (existsSync(join(src, 'app', '.env'))) cpSync(join(src, 'app', '.env'), join(pub, '.env')); // réglages publics des comptes (scripts/supabase.md)
 mkdirSync(join(pub, 'brand'), { recursive: true }); cpSync(join(src, 'brand', 'icon.svg'), join(pub, 'brand', 'icon.svg'));
 mkdirSync(join(pub, 'docs'), { recursive: true });
 for (const f of readdirSync(join(pub, 'docs')).filter(f => f.endsWith('.md'))) rmSync(join(pub, 'docs', f)); // une note supprimée côté travail disparaît aussi
