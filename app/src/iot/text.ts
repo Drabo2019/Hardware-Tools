@@ -2,8 +2,8 @@
 import type { Lang } from '../i18n';
 import type { Kind, Proto } from './catalog';
 import type { Lens } from './lens';
+import { OTHER } from './textX';
 
-export const IOT_LABEL = 'Studio IoT';
 const fr = {
   title: 'Studio IoT', intro: "Dessinez le système entier : capteurs, carte, radio, nuage, analyse. Le diagramme est la source : il contrôle votre conception, choisit les bibliothèques, calcule l'autonomie et écrit le squelette du firmware.",
   fromCircuit: 'Reprendre le schéma électrique', example: 'Exemple : station météo solaire LoRa', clear: 'Tout effacer', add: 'Ajouter', kind: { sensor: 'Capteurs', actuator: 'Actionneurs', mcu: 'Cartes', circuit: 'Circuits et modules', gateway: 'Passerelles', cloud: 'Nuage', analytics: 'Analyse' } as Record<Kind, string>,
@@ -75,5 +75,5 @@ const en: Text = {
     'lib-arch': ([l, m, a]) => `Library ${l} does not exist for ${m}'s chip (${a}).`, 'lib-conflict': ([l, o, m]) => `${l} and ${o} clash on ${m}: keep only one.`, 'no-consumer': ([c]) => `${c} receives data that nothing analyses.`,
   },
 };
-export const text = (lang: Lang): Text => lang === 'fr' ? fr : en;
+export const text = (lang: Lang): Text => lang === 'fr' ? fr : lang === 'en' ? en : OTHER[lang];
 export const protoName: Record<Proto, string> = { gpio: 'GPIO', adc: 'ADC', pwm: 'PWM', i2c: 'I²C', spi: 'SPI', uart: 'UART', onewire: '1-Wire', power: '⚡', ble: 'BLE', wifi: 'Wi-Fi', lora: 'LoRa', ethernet: 'Ethernet', cellular: '4G/GSM', mqtt: 'MQTT', http: 'HTTPS' };

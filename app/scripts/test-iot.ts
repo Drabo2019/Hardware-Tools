@@ -124,4 +124,15 @@ import { example } from '../src/iot/example';
 const ex = example(); assert.deepEqual(check(ex), []); // aucun constat, pas même une remarque
 assert.equal(budget(ex, ex.nodes[0]).days, Infinity); assert.equal(budget(ex, ex.nodes[0]).battery, true);
 assert.equal(linkStat(ex, ex.links.find(l => l.proto === 'lora')!).bytes, 6 + 2 + 2 + 13);
+// textes : sept langues, mêmes clés partout, chaque constat traduit et les messages se remplissent
+import { text } from '../src/iot/text';
+const shape = (o: unknown): string[] => o && typeof o === 'object' ? Object.entries(o).flatMap(([k, v]) => typeof v === 'function' ? [k] : shape(v).map(x => k + '.' + x).concat(shape(v).length ? [] : [k])) : [];
+const ref = shape(text('fr')).sort();
+for (const l of ['en', 'de', 'pt', 'ar', 'sw', 'es'] as const) {
+  assert.deepEqual(shape(text(l)).sort(), ref, l);
+  const t = text(l);
+  for (const [code, f] of Object.entries(t.finding)) { const msg = f(['A', 'B', 'C', 'D']); assert.ok(msg.includes('A') && !/undefined/.test(msg), `${l} ${code}`); }
+  assert.ok(/\d/.test(t.interpret('°C', { min: 1, max: 9, mean: 5, at: 150, events: 1, slope: 0.1, eta: 30 })));
+}
+for (const code of check(ex.nodes.length ? { ...ex, nodes: [...ex.nodes, { id: 'z', kind: 'sensor', type: 'pir', name: 'PIR', props: {} }] } : ex).map(f => f.code)) assert.ok(code in text('de').finding, code);
 console.log('IoT : OK');

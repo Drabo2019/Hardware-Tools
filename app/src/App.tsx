@@ -13,7 +13,7 @@ import { aiText } from './ui/aiText';
 import { configured as accounts, finishSignIn } from './account/cloud';
 import { DOCS_LABEL, PRIVACY_LABEL } from './ui/docsLabels';
 import { LEARN_LABEL, PROJECTS_LABEL } from './learn/labels';
-import { IOT_LABEL } from './iot/text';
+import { IOT_LABEL } from './iot/label';
 import { MissionCtx, TITLES, missionTitle, RELAY_NAME } from './ui/missionContext';
 import { tr } from './core/errLang';
 import { canFullscreen, detach, popParam, toggleFullscreen } from './ui/popout';
