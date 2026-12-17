@@ -5,8 +5,8 @@ import { PROTO } from './catalog';
 import { budget } from './lens';
 import { inc, resolve } from './libs';
 
-interface Snip { decl: string; setup?: string; pre?: string; read?: [key: string, expr: string][]; helper?: string; mode?: 'in' | 'out' }
-const SNIP: Record<string, Snip> = {
+export interface Snip { decl: string; setup?: string; pre?: string; read?: [key: string, expr: string][]; helper?: string; mode?: 'in' | 'out' }
+export const SNIP: Record<string, Snip> = {
   bme280: { decl: 'Adafruit_BME280 {v};', setup: 'if (!{v}.begin({addr})) Serial.println("BME280 introuvable");', read: [['temp', '{v}.readTemperature()'], ['hum', '{v}.readHumidity()'], ['pres', '{v}.readPressure() / 100.0F']] },
   dht22: { decl: 'DHT {v}({pin}, DHT22);', setup: '{v}.begin();', read: [['temp', '{v}.readTemperature()'], ['hum', '{v}.readHumidity()']] },
   ds18b20: { decl: 'OneWire {v}_bus({pin});\nDallasTemperature {v}(&{v}_bus);', setup: '{v}.begin();', pre: '{v}.requestTemperatures();', read: [['temp', '{v}.getTempCByIndex(0)']] },
@@ -27,9 +27,9 @@ const SNIP: Record<string, Snip> = {
   led: { decl: 'Adafruit_NeoPixel {v}(8, {pin}, NEO_GRB + NEO_KHZ800);', setup: '{v}.begin();' },
   oled: { decl: 'Adafruit_SSD1306 {v}(128, 64, &Wire, -1);', setup: '{v}.begin(SSD1306_SWITCHCAPVCC, {addr});' },
 };
-const ident = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^(\d)/, '_$1');
-const num = (pin: string) => /^D\d+$/.test(pin) ? pin.slice(1) : /^GP\d+$/.test(pin) ? pin.slice(2) : pin;
-const fill = (t: string, v: string, addr: string) => t.replace(/\{v\}/g, v).replace(/\{pin\}/g, 'PIN_' + v.toUpperCase()).replace(/\{addr\}/g, addr || '0x00');
+export const ident = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^(\d)/, '_$1');
+export const num = (pin: string) => /^D\d+$/.test(pin) ? pin.slice(1) : /^GP\d+$/.test(pin) ? pin.slice(2) : pin;
+export const fill = (t: string, v: string, addr: string) => t.replace(/\{v\}/g, v).replace(/\{pin\}/g, 'PIN_' + v.toUpperCase()).replace(/\{addr\}/g, addr || '0x00');
 
 const wired = (a: Arch, m: ANode) => linksOf(a, m.id).map(l => ({ l, o: node(a, l.from === m.id ? l.to : l.from)! })).filter(x => (x.o.kind === 'sensor' || x.o.kind === 'actuator') && x.l.proto !== 'power');
 const up = (a: Arch, m: ANode) => a.links.find(l => l.from === m.id && PROTO[l.proto].radio && node(a, l.to) && !['actuator', 'mcu'].includes(node(a, l.to)!.kind));

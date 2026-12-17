@@ -11,6 +11,7 @@ import { LENSES, budget, cost, linkStat, rateOf, total, trace, type Lens } from 
 import { arduinoCli, flashKb, listOf, platformio, resolve, search, LIBS } from '../iot/libs';
 import { SIGNALS, anomalies, series, signalOf, summarize, threshold, upstream } from '../iot/analytics';
 import { example } from '../iot/example';
+import { toSimulator } from '../iot/sim';
 import { protoName, text } from '../iot/text';
 import { BOARDS } from '../core/boards';
 
@@ -23,9 +24,9 @@ const modelName = (n: ANode) => n.kind === 'mcu' ? mcuName(n.type) : partName(n.
 type Sel = { t: 'n' | 'l'; id: string } | null;
 type Tab = 'props' | 'checks' | 'libs' | 'trace' | 'code' | 'analysis';
 
-interface Ctx { arch: Arch; x: ReturnType<typeof text>; update: (a: Arch) => void; setSel: (s: Sel) => void; from?: string; setFrom: (s?: string) => void; selNode?: ANode; selLink?: ALink; findings: Finding[]; setTab: (t: Tab) => void }
+interface Ctx { arch: Arch; x: ReturnType<typeof text>; update: (a: Arch) => void; setSel: (s: Sel) => void; from?: string; setFrom: (s?: string) => void; selNode?: ANode; selLink?: ALink; findings: Finding[]; setTab: (t: Tab) => void; simulate: (m: ANode) => void }
 
-export default function IotStudio({ lang, circuit, setCircuit }: { lang: Lang; circuit: Circuit; setCircuit: (c: Circuit) => void }) {
+export default function IotStudio({ lang, circuit, setCircuit, onSimulate }: { lang: Lang; circuit: Circuit; setCircuit: (c: Circuit) => void; onSimulate: (c: Circuit) => void }) {
   const x = text(lang);
   const arch = useMemo(() => archOf(circuit), [circuit.arch]);
   const update = (a: Arch) => setCircuit(withArch(circuit, a));
@@ -44,7 +45,11 @@ export default function IotStudio({ lang, circuit, setCircuit }: { lang: Lang; c
   const laneX = (k: number) => PAD + lay.lanes.indexOf(k) * (NW + GX);
   const lastNode = (a: Arch) => a.nodes[a.nodes.length - 1].id;
 
-  const c: Ctx = { arch, x, update, setSel, from, setFrom, selNode, selLink, findings, setTab };
+  const simulate = (m: ANode) => {
+    const r = toSimulator(arch, m, circuit); if ('error' in r) { setMsg(x.simNoSim); return; }
+    setMsg(''); onSimulate({ ...r.circuit, title: `${x.title} : ${m.name}`, notes: x.simNotes(r.notes), arch });
+  };
+  const c: Ctx = { arch, x, update, setSel, from, setFrom, selNode, selLink, findings, setTab, simulate };
 
   // ── décor des liaisons et des nœuds selon la lentille
   const linkText = (l: ALink) => {
@@ -240,6 +245,7 @@ function Code({ c }: { c: Ctx }) {
     <label>{x.site}<input value={arch.site} onChange={e => update({ ...arch, site: e.target.value.replace(/[^\w/-]+/g, '') || 'site' })} /></label>
     {m ? <>
       <label>{x.libFor}<select value={m.id} onChange={e => setId(e.target.value)}>{ms.map(y => <option key={y.id} value={y.id}>{y.name}</option>)}</select></label>
+      <button className="p" onClick={() => c.simulate(m)}>▶ {x.sim}</button>
       {(() => { const f = firmware(arch, m); return <><Out c={c} title={x.code + ' (.ino)'} body={f.code} file={`${m.name}.ino`} /><p className="hint">{f.notes.includes('pic') ? x.picNote : x.fwNote}</p></>; })()}
     </> : <p className="hint">{x.empty}</p>}
     {arch.nodes.length > 0 && <><Out c={c} title={x.contract + ' (JSON)'} body={JSON.stringify(contract(arch), null, 2)} file="contrat.json" /><Out c={c} title={x.diagram + ' (' + x.exportMd + ')'} body={mermaid(arch)} file="systeme.mmd" /></>}
