@@ -129,6 +129,14 @@ tr = addPart(addPart(tr, 'button', 'SW1'), 'resistor', 'R9', { resistance: '1k' 
 tr = connect(connect(connect(tr, 'VCC1.+', 'SW1.1'), 'SW1.2', 'R9.1'), 'R9.2', qr + '.3'); step(trM, tr, 4);
 assert.ok(ledMa(tr, true) > 3 && ledMa(tr, false) < 0.1, 'LED commandée par le triac');
 
+// 17. Diac : bloque sous 9 V, conduit à 48 V (seuil de claquage ~32 V)
+const diM = get('diac'); let di = diM.start(); step(diM, di, 0);
+const diCat = (JSON.parse(readFileSync('public/catalog/extra.json', 'utf8')).parts as CatPart[]).find(p => p.id === 'DIAC')!;
+di = makePart(di, diCat, [600, 400]); step(diM, di, 1); const qd = di.parts.find(p => p.props.sym === 'diac')!.label; // broches : 1 = MT1, 2 = MT2
+di = unwire(di, 'LED1', 'GND1');
+di = connect(connect(di, 'LED1.K', qd + '.1'), qd + '.2', 'GND1.G'); step(diM, di, 2);
+di = { ...di, parts: di.parts.map(p => p.label === 'VCC1' ? { ...p, props: { ...p.props, voltage: '48V' } } : p.label === 'R1' ? { ...p, props: { ...p.props, resistance: '2.2k' } } : p) }; step(diM, di, 3);
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');

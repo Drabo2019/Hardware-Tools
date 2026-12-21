@@ -95,6 +95,8 @@ const mos = (c: Circuit, name: string): [Part[], string[]] => { const p = c.part
 const scr = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'scr'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 // broche (par son nom : MT1, MT2, G) du triac ajouté depuis le catalogue
 const tri = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'triac'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
+// broche (MT1, MT2) du diac ajouté depuis le catalogue
+const dia = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'diac'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 
 // ---------- Missions de programmation : on fait tourner le programme et on regarde ce qu'il fait. ----------
 // Images toutes les 50 ms ; null si le programme ne se compile pas ou s'arrête sur une erreur.
@@ -340,6 +342,16 @@ export const MISSIONS: Mission[] = [
       { text: 'Reliez pile + → bouton → résistance → gâchette (G).', help: 'La LED doit être éteinte au repos et allumée bouton enfoncé. Comme le thyristor, la gâchette consomme un courant : la résistance le limite.', done: c => linked(c, tri(c, 'G'), [of(c, 'resistor').filter(p => p.label !== 'R1'), ['1', '2']]) && linked(c, pin(c, 'button', '1', '2'), plus(c)) && lit(ledMa(c, true)) && ledMa(c, false) < 0.1 },
     ],
     quiz: { q: 'Pourquoi un triac convient-il mieux qu\'un thyristor pour commander une lampe sur le secteur ?', options: ['il conduit dans les deux sens, donc pendant les deux alternances', 'il consomme moins de courant de gâchette', 'il reste passant sans courant'], answer: 0, why: 'Un thyristor ne laisse passer le courant que de l\'anode vers la cathode : une seule alternance du courant alternatif. Le triac équivaut à deux thyristors montés en sens inverse, avec une seule gâchette.' },
+  },
+  {
+    id: 'diac', title: TITLES.diac, goal: 'Placez un diac en série avec la LED : il bloque tant que la tension reste sous son seuil (environ 32 V), puis conduit d\'un coup.', view: 'schematic',
+    start: from('Mission : le diac', 'La LED est allumée en permanence sous 9 V. Un diac (par exemple celui du catalogue) va la bloquer tant que la tension est trop faible.'),
+    steps: [
+      { text: 'Ajoutez un diac depuis le catalogue (cherchez « DIAC »).', help: 'Le tiroir « ＋ pièces » ouvre le catalogue ; ses deux broches MT1 et MT2 sont interchangeables : il n\'a pas de gâchette.', done: c => dia(c, 'MT1')[0].length > 0 },
+      { text: 'Supprimez le fil entre la cathode (K) de la LED et la masse, puis reliez K de la LED à MT1 et MT2 à la masse.', help: 'Touchez le fil puis « Supprimer ». Sous 9 V, la LED doit s\'éteindre : le diac ne conduit pas.', done: c => linked(c, pin(c, 'led', 'K'), dia(c, 'MT1')) && linked(c, dia(c, 'MT2'), gnd(c)) && !linked(c, pin(c, 'led', 'K'), gnd(c)) && (ledMa(c, false) < 0.1 || of(c, 'battery').some(p => parseValue(p.props.voltage) >= 40)) },
+      { text: 'Réglez la pile à 48 V et la résistance à 2,2 kΩ.', help: 'Au-delà de 32 V environ, le diac « claque » et conduit. La résistance limite alors le courant de la LED (entre 3 et 25 mA).', done: c => of(c, 'battery').some(p => parseValue(p.props.voltage) >= 40) && lit(ledMa(c, false)) },
+    ],
+    quiz: { q: 'Avec la pile à 20 V, que fait le diac ?', options: ['il bloque : aucun courant ne passe', 'il conduit comme une diode', 'il conduit comme un fil'], answer: 0, why: 'Un diac ne conduit qu\'au-delà de sa tension de claquage (environ 32 V), dans un sens comme dans l\'autre. En dessous, c\'est un interrupteur ouvert. Dans un gradateur, il sert à n\'envoyer l\'impulsion sur la gâchette du triac qu\'à partir d\'un certain niveau de tension.' },
   },
 ];
 
