@@ -93,6 +93,8 @@ const mos = (c: Circuit, name: string): [Part[], string[]] => { const p = c.part
 
 // broche (par son nom : A, K, G) du thyristor ajouté depuis le catalogue
 const scr = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'scr'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
+// broche (par son nom : MT1, MT2, G) du triac ajouté depuis le catalogue
+const tri = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'triac'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 
 // ---------- Missions de programmation : on fait tourner le programme et on regarde ce qu'il fait. ----------
 // Images toutes les 50 ms ; null si le programme ne se compile pas ou s'arrête sur une erreur.
@@ -327,6 +329,17 @@ export const MISSIONS: Mission[] = [
       { text: 'Reliez pile + → bouton → résistance → gâchette (G).', help: 'La LED doit être éteinte au repos et allumée bouton enfoncé. Contrairement au MOSFET, la gâchette d\'un thyristor consomme un courant : la résistance le limite.', done: c => linked(c, scr(c, 'G'), [of(c, 'resistor').filter(p => p.label !== 'R1'), ['1', '2']]) && linked(c, pin(c, 'button', '1', '2'), plus(c)) && lit(ledMa(c, true)) && ledMa(c, false) < 0.1 },
     ],
     quiz: { q: 'Une fois le thyristor amorcé, vous relâchez le bouton. La LED…', options: ['reste allumée', 's\'éteint aussitôt', 'clignote'], answer: 0, why: 'Le thyristor se verrouille : tant que le courant anode-cathode reste au-dessus du courant de maintien, il conduit sans plus avoir besoin de la gâchette. Pour l\'éteindre, il faut couper l\'alimentation (ou faire tomber le courant sous ce seuil).' },
+  },
+  {
+    id: 'triac', title: TITLES.triac, goal: 'Commandez la LED avec un triac : une impulsion sur la gâchette l\'amorce, et il laisse passer le courant dans les deux sens.', view: 'schematic',
+    start: from('Mission : le triac', 'La LED est allumée en permanence. Un triac (par exemple le BT136 du catalogue) va la commander.'),
+    steps: [
+      { text: 'Ajoutez un triac depuis le catalogue (cherchez « BT136 »).', help: 'Le tiroir « ＋ pièces » ouvre le catalogue ; ses broches sont MT1, MT2 (les deux bornes de puissance) et G (gâchette).', done: c => tri(c, 'G')[0].length > 0 },
+      { text: 'Supprimez le fil entre la cathode (K) de la LED et la masse, puis reliez K de la LED à MT2 et MT1 à la masse.', help: 'Touchez le fil puis « Supprimer ». Le triac se place en série avec la LED, comme un interrupteur.', done: c => linked(c, pin(c, 'led', 'K'), tri(c, 'MT2')) && linked(c, tri(c, 'MT1'), gnd(c)) && !linked(c, pin(c, 'led', 'K'), gnd(c)) },
+      { text: 'Ajoutez un bouton poussoir et une résistance de 1 kΩ.', done: c => has('button')(c) && of(c, 'resistor').some(p => p.label !== 'R1') },
+      { text: 'Reliez pile + → bouton → résistance → gâchette (G).', help: 'La LED doit être éteinte au repos et allumée bouton enfoncé. Comme le thyristor, la gâchette consomme un courant : la résistance le limite.', done: c => linked(c, tri(c, 'G'), [of(c, 'resistor').filter(p => p.label !== 'R1'), ['1', '2']]) && linked(c, pin(c, 'button', '1', '2'), plus(c)) && lit(ledMa(c, true)) && ledMa(c, false) < 0.1 },
+    ],
+    quiz: { q: 'Pourquoi un triac convient-il mieux qu\'un thyristor pour commander une lampe sur le secteur ?', options: ['il conduit dans les deux sens, donc pendant les deux alternances', 'il consomme moins de courant de gâchette', 'il reste passant sans courant'], answer: 0, why: 'Un thyristor ne laisse passer le courant que de l\'anode vers la cathode : une seule alternance du courant alternatif. Le triac équivaut à deux thyristors montés en sens inverse, avec une seule gâchette.' },
   },
 ];
 

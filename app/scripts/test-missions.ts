@@ -119,6 +119,16 @@ th = addPart(addPart(th, 'button', 'SW1'), 'resistor', 'R9', { resistance: '1k' 
 th = connect(connect(connect(th, 'VCC1.+', 'SW1.1'), 'SW1.2', 'R9.1'), 'R9.2', qt + '.2'); step(thM, th, 4);
 assert.ok(ledMa(th, true) > 3 && ledMa(th, false) < 0.1, 'LED commandée par la gâchette');
 
+// 16. Triac : LED en série avec MT2-MT1, gâchette commandée par bouton + résistance
+const trM = get('triac'); let tr = trM.start(); step(trM, tr, 0);
+const trCat = (JSON.parse(readFileSync('public/catalog/extra.json', 'utf8')).parts as CatPart[]).find(p => p.id === 'BT136')!;
+tr = makePart(tr, trCat, [600, 400]); step(trM, tr, 1); const qr = tr.parts.find(p => p.props.sym === 'triac')!.label; // broches : 1 = MT1, 2 = MT2, 3 = G
+tr = unwire(tr, 'LED1', 'GND1');
+tr = connect(connect(tr, 'LED1.K', qr + '.2'), qr + '.1', 'GND1.G'); step(trM, tr, 2);
+tr = addPart(addPart(tr, 'button', 'SW1'), 'resistor', 'R9', { resistance: '1k' }); step(trM, tr, 3);
+tr = connect(connect(connect(tr, 'VCC1.+', 'SW1.1'), 'SW1.2', 'R9.1'), 'R9.2', qr + '.3'); step(trM, tr, 4);
+assert.ok(ledMa(tr, true) > 3 && ledMa(tr, false) < 0.1, 'LED commandée par le triac');
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');
