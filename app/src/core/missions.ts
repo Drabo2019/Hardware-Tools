@@ -91,6 +91,9 @@ const vout = (c: Circuit): number => { const u = of(c, 'ic_opamp')[0]; try { ret
 // broche (par son nom : G, D, S) du MOSFET à canal N ajouté depuis le catalogue ; ses broches sont numérotées dans l'ordre de ses noms
 const mos = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'nmos'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 
+// broche (par son nom : A, K, G) du thyristor ajouté depuis le catalogue
+const scr = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'scr'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
+
 // ---------- Missions de programmation : on fait tourner le programme et on regarde ce qu'il fait. ----------
 // Images toutes les 50 ms ; null si le programme ne se compile pas ou s'arrête sur une erreur.
 function observe(c: Circuit, ms: number, pressed = false): McuFrame[] | null {
@@ -313,6 +316,17 @@ export const MISSIONS: Mission[] = [
       { text: 'Ajoutez une résistance de 100 kΩ entre la grille et la masse.', help: 'Sans elle, la grille reste « en l\'air » bouton relâché : elle capte les parasites et peut garder sa charge, donc la LED peut s\'allumer toute seule.', done: c => resBetween(c, 1e5, mos(c, 'G'), gnd(c)) && lit(ledMa(c, true)) && ledMa(c, false) < 0.1 },
     ],
     quiz: { q: 'Bouton enfoncé depuis longtemps, le courant qui entre par la grille est…', options: ['pratiquement nul', 'le même que celui de la LED', 'plus grand que celui de la LED'], answer: 0, why: 'La grille est isolée du canal : elle ne prend du courant que le temps de se charger, comme un condensateur. Ensuite seule sa tension compte, et elle doit dépasser le seuil (environ 1,5 V pour un MOSFET « logic level »).' },
+  },
+  {
+    id: 'thyristor', title: TITLES.thyristor, goal: 'Commandez la LED avec un thyristor : une brève impulsion sur la gâchette l\'amorce, puis il reste passant tout seul.', view: 'schematic',
+    start: from('Mission : le thyristor', 'La LED est allumée en permanence. Un thyristor (par exemple le BT169 du catalogue) va la commander.'),
+    steps: [
+      { text: 'Ajoutez un thyristor depuis le catalogue (cherchez « BT169 »).', help: 'Le tiroir « ＋ pièces » ouvre le catalogue ; ses broches sont A (anode), K (cathode) et G (gâchette).', done: c => scr(c, 'G')[0].length > 0 },
+      { text: 'Supprimez le fil entre la cathode (K) de la LED et la masse, puis reliez K de la LED à l\'anode (A) du thyristor et sa cathode (K) à la masse.', help: 'Touchez le fil puis « Supprimer ». Le thyristor se place en série avec la LED, comme un interrupteur.', done: c => linked(c, pin(c, 'led', 'K'), scr(c, 'A')) && linked(c, scr(c, 'K'), gnd(c)) && !linked(c, pin(c, 'led', 'K'), gnd(c)) },
+      { text: 'Ajoutez un bouton poussoir et une résistance de 1 kΩ.', done: c => has('button')(c) && of(c, 'resistor').some(p => p.label !== 'R1') },
+      { text: 'Reliez pile + → bouton → résistance → gâchette (G).', help: 'La LED doit être éteinte au repos et allumée bouton enfoncé. Contrairement au MOSFET, la gâchette d\'un thyristor consomme un courant : la résistance le limite.', done: c => linked(c, scr(c, 'G'), [of(c, 'resistor').filter(p => p.label !== 'R1'), ['1', '2']]) && linked(c, pin(c, 'button', '1', '2'), plus(c)) && lit(ledMa(c, true)) && ledMa(c, false) < 0.1 },
+    ],
+    quiz: { q: 'Une fois le thyristor amorcé, vous relâchez le bouton. La LED…', options: ['reste allumée', 's\'éteint aussitôt', 'clignote'], answer: 0, why: 'Le thyristor se verrouille : tant que le courant anode-cathode reste au-dessus du courant de maintien, il conduit sans plus avoir besoin de la gâchette. Pour l\'éteindre, il faut couper l\'alimentation (ou faire tomber le courant sous ce seuil).' },
   },
 ];
 

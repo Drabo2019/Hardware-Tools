@@ -109,6 +109,16 @@ mo = connect(connect(mo, 'VCC1.+', 'SW1.1'), 'SW1.2', ql + '.1'); step(mosM, mo,
 mo = connect(connect(addPart(mo, 'resistor', 'R9', { resistance: '100k' }), 'R9.1', ql + '.1'), 'R9.2', 'GND1.G'); step(mosM, mo, 5);
 assert.ok(ledMa(mo, true) > 3 && ledMa(mo, false) < 0.1, 'LED commandée par la grille');
 
+// 15. Thyristor : LED en série avec le thyristor, gâchette commandée par bouton + résistance
+const thM = get('thyristor'); let th = thM.start(); step(thM, th, 0);
+const thCat = (JSON.parse(readFileSync('public/catalog/extra.json', 'utf8')).parts as CatPart[]).find(p => p.id === 'BT169')!;
+th = makePart(th, thCat, [600, 400]); step(thM, th, 1); const qt = th.parts.find(p => p.props.sym === 'scr')!.label; // broches : 1 = K, 2 = G, 3 = A
+th = unwire(th, 'LED1', 'GND1');
+th = connect(connect(th, 'LED1.K', qt + '.3'), qt + '.1', 'GND1.G'); step(thM, th, 2);
+th = addPart(addPart(th, 'button', 'SW1'), 'resistor', 'R9', { resistance: '1k' }); step(thM, th, 3);
+th = connect(connect(connect(th, 'VCC1.+', 'SW1.1'), 'SW1.2', 'R9.1'), 'R9.2', qt + '.2'); step(thM, th, 4);
+assert.ok(ledMa(th, true) > 3 && ledMa(th, false) < 0.1, 'LED commandée par la gâchette');
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');
