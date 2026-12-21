@@ -200,6 +200,20 @@ ze = { ...ze, parts: ze.parts.map(p => p.label === 'VCC1' ? { ...p, props: { ...
 // la Zener montée dans l'autre sens ne bloque rien : la LED reste allumée à 6 V, l'étape finale refuse
 const zeRev = connect(connect(unwire(unwire(ze, 'LED1', qz), qz, 'GND1'), 'LED1.K', qz + '.1'), qz + '.2', 'GND1.G'); assert.ok(ledMa(zeRev, false) > 1, 'Zener à l\'endroit : simple diode'); assert.notEqual(progress(zeM, zeRev), 3);
 
+// 24. Schottky : en série sur le fil positif, la LED garde plus de courant sous 3 V qu'avec une diode ordinaire
+const shM = get('schottky'); let sh = shM.start(); step(shM, sh, 0);
+const allCat = [...JSON.parse(readFileSync('public/catalog/parts.json', 'utf8')).parts, ...JSON.parse(readFileSync('public/catalog/extra.json', 'utf8')).parts] as CatPart[];
+const shCat = allCat.find(p => p.id === '1N5819')!;
+sh = makePart(sh, shCat, [600, 400]); step(shM, sh, 1); const qs = sh.parts.find(p => p.props.sym === 'sch')!.label; // broches : 1 = A, 2 = K
+sh = unwire(sh, 'VCC1', 'R1');
+sh = connect(connect(sh, 'VCC1.+', qs + '.1'), qs + '.2', 'R1.1'); step(shM, sh, 2);
+const low = (c: Circuit): Circuit => ({ ...c, parts: c.parts.map(p => p.label === 'VCC1' ? { ...p, props: { ...p.props, voltage: '3V' } } : p.label === 'R1' ? { ...p, props: { ...p.props, resistance: '100' } } : p) });
+sh = low(sh); step(shM, sh, 3);
+// une diode ordinaire à la place ne donne pas assez de courant : l'étape finale refuse
+const siBase = unwire(unwire(sh, 'VCC1', qs), qs, 'R1'); const siD = makePart({ ...siBase, parts: siBase.parts.filter(p => p.label !== qs) }, allCat.find(p => p.id === '1N4148')!, [600, 400]);
+const qd2 = siD.parts.find(p => p.props.sym === 'dio')!.label; const si = connect(connect(siD, 'VCC1.+', qd2 + '.1'), qd2 + '.2', 'R1.1');
+assert.ok(ledMa(si, false) < 6 && ledMa(si, false) > 3, 'diode ordinaire : LED allumée mais plus faible'); assert.notEqual(progress(shM, si), 3);
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');

@@ -109,6 +109,8 @@ const pnp = (c: Circuit, name: string): [Part[], string[]] => { const p = c.part
 const coil = (c: Circuit, a: [Part[], string[]], b: [Part[], string[]]) => c.parts.some(p => p.props.sym === 'ind' && ((linked(c, [[p], ['1']], a) && linked(c, [[p], ['2']], b)) || (linked(c, [[p], ['2']], a) && linked(c, [[p], ['1']], b))));
 // broche (A, K) de la diode Zener ajoutée depuis le catalogue
 const zener = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'zen'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
+// broche (A, K) de la diode Schottky ajoutée depuis le catalogue
+const schottky = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'sch'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 const volts = (c: Circuit) => parseValue(of(c, 'battery')[0]?.props.voltage);
 
 // ---------- Missions de programmation : on fait tourner le programme et on regarde ce qu'il fait. ----------
@@ -432,6 +434,16 @@ export const MISSIONS: Mission[] = [
       { text: 'Réglez la pile à 6 V : la LED s\'éteint.', help: 'Il faut 5,1 V pour la Zener et environ 2 V pour la LED : à 6 V, la Zener ne conduit pas et le courant s\'arrête.', done: c => volts(c) <= 7 && ledMa(c, false) < 0.1 },
     ],
     quiz: { q: 'Avec cette Zener de 5,1 V montée en inverse en série avec la LED, la LED peut s\'allumer à partir de…', options: ['environ 7 V (5,1 V de la Zener + environ 2 V de la LED)', 'environ 2 V, comme sans la Zener', 'exactement 5,1 V'], answer: 0, why: 'En inverse, la Zener bloque jusqu\'à sa tension Zener (5,1 V), puis la tient à peu près constante : c\'est un seuil, et la base d\'une référence de tension. Elle s\'ajoute au seuil de la LED. Montée dans l\'autre sens, elle se comporterait comme une diode ordinaire (environ 0,7 V).' },
+  },
+  {
+    id: 'schottky', title: TITLES.schottky, goal: 'Découvrez la diode Schottky : elle ne « mange » que 0,2 à 0,4 V, contre 0,7 V pour une diode ordinaire, ce qui compte quand la pile est faible.', view: 'schematic',
+    start: from('Mission : la Schottky', 'La LED est allumée sous 9 V. Une diode Schottky du catalogue va être placée sur le fil positif, comme protection contre une inversion de la pile.'),
+    steps: [
+      { text: 'Ajoutez une diode Schottky depuis le catalogue (cherchez « 1N5819 »).', help: 'Le tiroir « ＋ pièces » ouvre le catalogue ; ses broches sont A (anode) et K (cathode).', done: c => schottky(c, 'K')[0].length > 0 },
+      { text: 'Supprimez le fil entre la pile (+) et R1, puis reliez pile + à l\'anode (A) de la Schottky et sa cathode (K) à R1. La LED reste allumée.', help: 'Touchez le fil puis « Supprimer ». La diode laisse passer le courant dans le sens pile → LED et le bloquerait si la pile était branchée à l\'envers.', done: c => linked(c, plus(c), schottky(c, 'A')) && linked(c, schottky(c, 'K'), lab(c, 'R1', '1')) && !linked(c, plus(c), lab(c, 'R1', '1')) && (lit(ledMa(c, false)) || volts(c) <= 3.5) },
+      { text: 'Réglez la pile à 3 V et R1 à 100 Ω : la LED doit recevoir au moins 6 mA.', help: 'Avec une diode ordinaire (0,7 V) à la place, la LED n\'aurait qu\'environ 4 mA : la Schottky garde 0,4 V de plus pour la LED et R1.', done: c => volts(c) <= 3.5 && ledMa(c, false) >= 6 && ledMa(c, false) <= 25 },
+    ],
+    quiz: { q: 'Pourquoi choisir une Schottky plutôt qu\'une diode ordinaire pour protéger un montage sur pile ?', options: ['elle fait chuter moins la tension (environ 0,3 V au lieu de 0,7 V)', 'elle laisse passer le courant dans les deux sens', 'elle ne chauffe jamais'], answer: 0, why: 'Une diode Schottky (jonction métal-semiconducteur) a un seuil bas, environ 0,2 à 0,4 V, et commute très vite. Sur une pile de 3 V, perdre 0,3 V plutôt que 0,7 V laisse nettement plus de tension au montage. Son défaut : un courant de fuite en inverse plus élevé.' },
   },
 ];
 
