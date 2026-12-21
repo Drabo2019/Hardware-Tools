@@ -105,6 +105,8 @@ const jfet = (c: Circuit, name: string): [Part[], string[]] => { const p = c.par
 const pmos = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'pmos'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 // broche (B, C, E) du transistor PNP ajouté depuis le catalogue
 const pnp = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'pnp'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
+// vrai si une inductance du catalogue a une broche sur chacun des deux groupes de broches
+const coil = (c: Circuit, a: [Part[], string[]], b: [Part[], string[]]) => c.parts.some(p => p.props.sym === 'ind' && ((linked(c, [[p], ['1']], a) && linked(c, [[p], ['2']], b)) || (linked(c, [[p], ['2']], a) && linked(c, [[p], ['1']], b))));
 
 // ---------- Missions de programmation : on fait tourner le programme et on regarde ce qu'il fait. ----------
 // Images toutes les 50 ms ; null si le programme ne se compile pas ou s'arrête sur une erreur.
@@ -407,6 +409,16 @@ export const MISSIONS: Mission[] = [
       { text: 'Ajoutez une résistance de 100 kΩ entre la base et la pile +.', help: 'Bouton relâché, elle ramène la base au niveau de l\'émetteur : plus de courant de base, le transistor est bloqué et la LED éteinte. Sans elle, la base reste « en l\'air ».', done: c => resBetween(c, 1e5, pnp(c, 'B'), plus(c)) && lit(ledMa(c, true)) && ledMa(c, false) < 0.1 },
     ],
     quiz: { q: 'Pour qu\'un transistor PNP conduise, sa base doit être…', options: ['environ 0,7 V sous l\'émetteur, avec un courant qui sort de la base', 'environ 0,7 V au-dessus de l\'émetteur, avec un courant qui entre dans la base', 'laissée en l\'air'], answer: 0, why: 'Le PNP est le miroir du NPN : un NPN conduit quand un courant entre dans sa base, un PNP quand un courant en sort, la base étant environ 0,7 V sous l\'émetteur. Pour le bloquer, on ramène la base au niveau de l\'émetteur, ici avec la résistance vers le +.' },
+  },
+  {
+    id: 'inductor', title: TITLES.inductor, goal: 'Découvrez l\'inductance : en courant continu établi, ce n\'est qu\'un fil. En série avec la LED elle ne change rien, en parallèle elle la court-circuite.', view: 'schematic',
+    start: from('Mission : l\'inductance', 'La LED est allumée, alimentée par la pile à travers R1. Une inductance du catalogue va y être ajoutée.'),
+    steps: [
+      { text: 'Ajoutez une inductance depuis le catalogue (cherchez « INDUCTOR »).', help: 'Le tiroir « ＋ pièces » ouvre le catalogue ; elle a deux broches, sans polarité.', done: c => c.parts.some(p => p.props.sym === 'ind') },
+      { text: 'Placez-la en série entre R1 et la LED : supprimez le fil entre R1 et l\'anode (A) de la LED, puis passez par l\'inductance. La LED reste allumée.', help: 'Touchez le fil puis « Supprimer ». En courant continu, une fois le régime établi, l\'inductance laisse passer le courant comme un simple fil.', done: c => (coil(c, lab(c, 'R1', '2'), pin(c, 'led', 'A')) && !linked(c, lab(c, 'R1', '2'), pin(c, 'led', 'A')) && lit(ledMa(c, false))) || (coil(c, pin(c, 'led', 'A'), pin(c, 'led', 'K')) && ledMa(c, false) < 0.1) },
+      { text: 'Placez maintenant l\'inductance en parallèle de la LED, entre son anode (A) et sa cathode (K) : la LED s\'éteint.', help: 'Rétablissez le fil entre R1 et la LED, puis reliez l\'inductance aux deux broches de la LED. Le courant préfère le fil (l\'inductance) à la LED : elle est court-circuitée.', done: c => coil(c, pin(c, 'led', 'A'), pin(c, 'led', 'K')) && ledMa(c, false) < 0.1 },
+    ],
+    quiz: { q: 'Une fois le courant établi, une inductance en courant continu se comporte comme…', options: ['un fil (un court-circuit)', 'un interrupteur ouvert', 'une résistance'], answer: 0, why: 'Une inductance s\'oppose aux variations du courant, pas à sa valeur : une fois le courant stable, plus rien ne varie et elle se réduit à son fil. C\'est quand le courant change, à l\'ouverture d\'un bouton ou en courant alternatif, qu\'elle réagit, par exemple avec une surtension aux bornes d\'un relais qu\'on coupe.' },
   },
 ];
 

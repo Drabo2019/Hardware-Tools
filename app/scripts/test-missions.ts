@@ -180,6 +180,16 @@ pn = connect(connect(connect(pn, qn + '.1', 'R8.1'), 'R8.2', 'SW1.1'), 'SW1.2', 
 pn = connect(connect(addPart(pn, 'resistor', 'R9', { resistance: '100k' }), 'R9.1', qn + '.1'), 'R9.2', 'VCC1.+'); step(pnM, pn, 5);
 assert.ok(ledMa(pn, true) > 3 && ledMa(pn, false) < 0.1, 'LED commandée par le PNP');
 
+// 22. Inductance : en série la LED reste allumée, en parallèle elle est court-circuitée
+const inM = get('inductor'); let id = inM.start(); step(inM, id, 0);
+const inCat = [...JSON.parse(readFileSync('public/catalog/parts.json', 'utf8')).parts, ...JSON.parse(readFileSync('public/catalog/extra.json', 'utf8')).parts].find((p: CatPart) => p.id === 'INDUCTOR') as CatPart;
+id = makePart(id, inCat, [600, 400]); step(inM, id, 1); const ql2 = id.parts.find(p => p.props.sym === 'ind')!.label;
+id = unwire(id, 'R1', 'LED1');
+id = connect(connect(id, 'R1.2', ql2 + '.1'), ql2 + '.2', 'LED1.A'); step(inM, id, 2); assert.ok(ledMa(id, false) > 3, 'LED allumée avec l\'inductance en série');
+// en parallèle : on retire l'inductance de la série et on la met sur les deux broches de la LED
+const idQ = connect(connect(connect(unwire(unwire(id, 'R1', ql2), ql2, 'LED1'), 'R1.2', 'LED1.A'), ql2 + '.1', 'LED1.A'), ql2 + '.2', 'LED1.K');
+step(inM, idQ, 3); assert.ok(ledMa(idQ, false) < 0.1, 'LED court-circuitée par l\'inductance');
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');
