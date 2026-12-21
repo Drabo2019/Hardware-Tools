@@ -99,6 +99,8 @@ const tri = (c: Circuit, name: string): [Part[], string[]] => { const p = c.part
 const dia = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'diac'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 // broche (G, C, E) de l'IGBT ajouté depuis le catalogue
 const igbt = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'igbt'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
+// broche (D, S, G) du JFET à canal N ajouté depuis le catalogue
+const jfet = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'njf'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 
 // ---------- Missions de programmation : on fait tourner le programme et on regarde ce qu'il fait. ----------
 // Images toutes les 50 ms ; null si le programme ne se compile pas ou s'arrête sur une erreur.
@@ -366,6 +368,17 @@ export const MISSIONS: Mission[] = [
       { text: 'Ajoutez une résistance de 100 kΩ entre la grille et la masse.', help: 'Sans elle, la grille reste « en l\'air » bouton relâché : elle capte les parasites et peut garder sa charge.', done: c => resBetween(c, 1e5, igbt(c, 'G'), gnd(c)) && lit(ledMa(c, true)) && ledMa(c, false) < 0.1 },
     ],
     quiz: { q: 'Comment un IGBT est-il commandé ?', options: ['par la tension sur sa grille, comme un MOSFET', 'par un courant de base, comme un transistor bipolaire', 'par une impulsion qui le verrouille, comme un thyristor'], answer: 0, why: 'L\'IGBT associe une entrée de MOSFET (grille isolée, pas de courant en régime établi) à une sortie de transistor bipolaire, qui supporte de fortes tensions et de forts courants : variateurs de moteurs, chauffage par induction. Son seuil de grille est plus haut qu\'un MOSFET « logic level » : on le pilote en général sous 10 à 15 V.' },
+  },
+  {
+    id: 'jfet', title: TITLES.jfet, goal: 'Découvrez le JFET : contrairement au MOSFET, il conduit quand sa grille est à 0 V, et c\'est une tension négative entre grille et source qui le bloque.', view: 'schematic',
+    start: from('Mission : le JFET', 'La LED est allumée en permanence. Un JFET à canal N (par exemple le J201 du catalogue) va la commander.'),
+    steps: [
+      { text: 'Ajoutez un JFET à canal N depuis le catalogue (cherchez « J201 »).', help: 'Le tiroir « ＋ pièces » ouvre le catalogue ; ses broches sont D (drain), S (source) et G (grille).', done: c => jfet(c, 'G')[0].length > 0 },
+      { text: 'Supprimez le fil entre la cathode (K) de la LED et la masse, puis reliez K au drain (D) et la grille (G) à la masse.', help: 'Touchez le fil puis « Supprimer ».', done: c => linked(c, pin(c, 'led', 'K'), jfet(c, 'D')) && linked(c, jfet(c, 'G'), gnd(c)) && !linked(c, pin(c, 'led', 'K'), gnd(c)) },
+      { text: 'Reliez la source (S) à la masse : la LED s\'allume, bien que la grille soit à 0 V.', help: 'Un JFET est « normalement passant » : à tension grille-source nulle, le courant circule.', done: c => (linked(c, jfet(c, 'S'), gnd(c)) && lit(ledMa(c, false))) || resBetween(c, 22e3, jfet(c, 'S'), gnd(c)) },
+      { text: 'Remplacez ce fil par une résistance de 22 kΩ entre la source et la masse : la LED s\'éteint.', help: 'Touchez le fil puis « Supprimer ». Le courant du JFET traverse la résistance et monte la source au-dessus de la grille : la tension grille-source devient négative et pince le canal.', done: c => resBetween(c, 22e3, jfet(c, 'S'), gnd(c)) && linked(c, jfet(c, 'G'), gnd(c)) && ledMa(c, false) < 0.1 },
+    ],
+    quiz: { q: 'Grille et source reliées toutes deux à la masse, le JFET…', options: ['conduit', 'est bloqué', 'conduit seulement si la grille est positive'], answer: 0, why: 'Un JFET est normalement passant : à tension grille-source nulle, il laisse passer son courant maximal. Il se bloque quand cette tension devient négative (environ −2 V ici, la « tension de pincement »). La résistance de source en fabrique une toute seule : c\'est l\'autopolarisation.' },
   },
 ];
 

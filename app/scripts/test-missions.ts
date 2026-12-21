@@ -148,6 +148,16 @@ ig = connect(connect(ig, 'VCC1.+', 'SW1.1'), 'SW1.2', qi + '.1'); step(igM, ig, 
 ig = connect(connect(addPart(ig, 'resistor', 'R9', { resistance: '100k' }), 'R9.1', qi + '.1'), 'R9.2', 'GND1.G'); step(igM, ig, 5);
 assert.ok(ledMa(ig, true) > 3 && ledMa(ig, false) < 0.1, 'LED commandée par la grille de l\'IGBT');
 
+// 19. JFET : conduit à grille nulle, se bloque par autopolarisation (résistance de source)
+const jfM = get('jfet'); let jf = jfM.start(); step(jfM, jf, 0);
+const jfCat = (JSON.parse(readFileSync('public/catalog/extra.json', 'utf8')).parts as CatPart[]).find(p => p.id === 'J201')!;
+jf = makePart(jf, jfCat, [600, 400]); step(jfM, jf, 1); const qj = jf.parts.find(p => p.props.sym === 'njf')!.label; // broches : 1 = D, 2 = S, 3 = G
+jf = unwire(jf, 'LED1', 'GND1');
+jf = connect(connect(jf, 'LED1.K', qj + '.1'), qj + '.3', 'GND1.G'); step(jfM, jf, 2);
+jf = connect(jf, qj + '.2', 'GND1.G'); step(jfM, jf, 3); assert.ok(ledMa(jf, false) > 3, 'JFET passant à grille nulle');
+jf = { ...jf, wires: jf.wires.filter(w => !((w.from?.part === jf.parts.find(p => p.label === qj)!.id && w.from.pin === '2') || (w.to?.part === jf.parts.find(p => p.label === qj)!.id && w.to.pin === '2'))) };
+jf = connect(connect(addPart(jf, 'resistor', 'R9', { resistance: '22k' }), 'R9.1', qj + '.2'), 'R9.2', 'GND1.G'); step(jfM, jf, 4);
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');
