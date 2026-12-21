@@ -169,6 +169,17 @@ pm = connect(connect(pm, qp + '.1', 'SW1.1'), 'SW1.2', 'GND1.G'); step(pmM, pm, 
 pm = connect(connect(addPart(pm, 'resistor', 'R9', { resistance: '100k' }), 'R9.1', qp + '.1'), 'R9.2', 'VCC1.+'); step(pmM, pm, 5);
 assert.ok(ledMa(pm, true) > 3 && ledMa(pm, false) < 0.1, 'LED commandée par le MOSFET canal P');
 
+// 21. Transistor PNP : côté positif, base tirée à la masse par bouton + résistance, rappel vers le +
+const pnM = get('pnp'); let pn = pnM.start(); step(pnM, pn, 0);
+const pnCat = (JSON.parse(readFileSync('public/catalog/parts.json', 'utf8')).parts as CatPart[]).find(p => p.id === '2N3906') ?? (JSON.parse(readFileSync('public/catalog/extra.json', 'utf8')).parts as CatPart[]).find(p => p.id === '2N3906')!;
+pn = makePart(pn, pnCat, [600, 400]); step(pnM, pn, 1); const qn = pn.parts.find(p => p.props.sym === 'pnp')!.label; // broches : 1 = B, 2 = C, 3 = E
+pn = unwire(pn, 'VCC1', 'R1');
+pn = connect(connect(pn, 'VCC1.+', qn + '.3'), qn + '.2', 'R1.1'); step(pnM, pn, 2);
+pn = addPart(addPart(pn, 'button', 'SW1'), 'resistor', 'R8', { resistance: '10k' }); step(pnM, pn, 3);
+pn = connect(connect(connect(pn, qn + '.1', 'R8.1'), 'R8.2', 'SW1.1'), 'SW1.2', 'GND1.G'); step(pnM, pn, 4);
+pn = connect(connect(addPart(pn, 'resistor', 'R9', { resistance: '100k' }), 'R9.1', qn + '.1'), 'R9.2', 'VCC1.+'); step(pnM, pn, 5);
+assert.ok(ledMa(pn, true) > 3 && ledMa(pn, false) < 0.1, 'LED commandée par le PNP');
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');

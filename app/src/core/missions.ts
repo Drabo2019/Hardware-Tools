@@ -103,6 +103,8 @@ const igbt = (c: Circuit, name: string): [Part[], string[]] => { const p = c.par
 const jfet = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'njf'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 // broche (G, D, S) du MOSFET à canal P ajouté depuis le catalogue
 const pmos = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'pmos'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
+// broche (B, C, E) du transistor PNP ajouté depuis le catalogue
+const pnp = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'pnp'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 
 // ---------- Missions de programmation : on fait tourner le programme et on regarde ce qu'il fait. ----------
 // Images toutes les 50 ms ; null si le programme ne se compile pas ou s'arrête sur une erreur.
@@ -393,6 +395,18 @@ export const MISSIONS: Mission[] = [
       { text: 'Ajoutez une résistance de 100 kΩ entre la grille et la pile +.', help: 'Bouton relâché, elle tire la grille au niveau de la source : tension grille-source nulle, le MOSFET est bloqué et la LED éteinte. Sans elle, la grille reste « en l\'air ».', done: c => resBetween(c, 1e5, pmos(c, 'G'), plus(c)) && lit(ledMa(c, true)) && ledMa(c, false) < 0.1 },
     ],
     quiz: { q: 'Pour bloquer un MOSFET à canal P, il faut que la tension de grille soit…', options: ['proche de celle de la source', 'à 0 V, la masse', 'plus basse que celle de la source'], answer: 0, why: 'Un canal P conduit quand sa grille est plus basse que sa source d\'au moins son seuil (tension grille-source négative). Pour le bloquer, on ramène la grille au niveau de la source, ici avec la résistance vers le +. C\'est l\'inverse du canal N, qui conduit quand la grille est plus haute que la source.' },
+  },
+  {
+    id: 'pnp', title: TITLES.pnp, goal: 'Commandez la LED côté positif avec un transistor PNP : il conduit quand sa base est tirée sous la tension de son émetteur, donc quand un courant en sort.', view: 'schematic',
+    start: from('Mission : le transistor PNP', 'La LED est allumée en permanence. Un transistor PNP (par exemple le 2N3906 du catalogue) va couper son alimentation, côté positif de la pile.'),
+    steps: [
+      { text: 'Ajoutez un transistor PNP depuis le catalogue (cherchez « 2N3906 »).', help: 'Le tiroir « ＋ pièces » ouvre le catalogue ; ses broches sont B (base), C (collecteur) et E (émetteur).', done: c => pnp(c, 'B')[0].length > 0 },
+      { text: 'Supprimez le fil entre la pile (+) et la résistance R1, puis reliez pile + à l\'émetteur (E) et le collecteur (C) à R1.', help: 'Touchez le fil puis « Supprimer ». Un PNP se place du côté du positif : son émetteur va à l\'alimentation, contrairement au NPN dont l\'émetteur va à la masse.', done: c => linked(c, plus(c), pnp(c, 'E')) && linked(c, pnp(c, 'C'), lab(c, 'R1', '1')) && !linked(c, plus(c), lab(c, 'R1', '1')) },
+      { text: 'Ajoutez un bouton poussoir et une résistance de 10 kΩ pour protéger la base.', done: c => has('button')(c) && of(c, 'resistor').some(p => p.label !== 'R1') },
+      { text: 'Reliez la base (B) à la résistance, la résistance au bouton, et le bouton à la masse.', help: 'Bouton enfoncé, un courant sort de la base vers la masse : le transistor conduit et la LED s\'allume. Jamais de bouton directement sur la base.', done: c => linked(c, pnp(c, 'B'), [of(c, 'resistor').filter(p => p.label !== 'R1'), ['1', '2']]) && linked(c, pin(c, 'button', '1', '2'), gnd(c)) && lit(ledMa(c, true)) },
+      { text: 'Ajoutez une résistance de 100 kΩ entre la base et la pile +.', help: 'Bouton relâché, elle ramène la base au niveau de l\'émetteur : plus de courant de base, le transistor est bloqué et la LED éteinte. Sans elle, la base reste « en l\'air ».', done: c => resBetween(c, 1e5, pnp(c, 'B'), plus(c)) && lit(ledMa(c, true)) && ledMa(c, false) < 0.1 },
+    ],
+    quiz: { q: 'Pour qu\'un transistor PNP conduise, sa base doit être…', options: ['environ 0,7 V sous l\'émetteur, avec un courant qui sort de la base', 'environ 0,7 V au-dessus de l\'émetteur, avec un courant qui entre dans la base', 'laissée en l\'air'], answer: 0, why: 'Le PNP est le miroir du NPN : un NPN conduit quand un courant entre dans sa base, un PNP quand un courant en sort, la base étant environ 0,7 V sous l\'émetteur. Pour le bloquer, on ramène la base au niveau de l\'émetteur, ici avec la résistance vers le +.' },
   },
 ];
 
