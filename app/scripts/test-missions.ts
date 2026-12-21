@@ -214,6 +214,18 @@ const siBase = unwire(unwire(sh, 'VCC1', qs), qs, 'R1'); const siD = makePart({ 
 const qd2 = siD.parts.find(p => p.props.sym === 'dio')!.label; const si = connect(connect(siD, 'VCC1.+', qd2 + '.1'), qd2 + '.2', 'R1.1');
 assert.ok(ledMa(si, false) < 6 && ledMa(si, false) > 3, 'diode ordinaire : LED allumée mais plus faible'); assert.notEqual(progress(shM, si), 3);
 
+// 25. TVS : résistance série + TVS en inverse ; à 24 V la LED reste dans sa plage, sans TVS elle serait en surintensité
+const tvM = get('tvs'); let tv = tvM.start(); step(tvM, tv, 0);
+const tvCat = allCat.find(p => p.id === 'TVS-UNI')!;
+tv = makePart(tv, tvCat, [600, 400]); step(tvM, tv, 1); const qv = tv.parts.find(p => p.props.sym === 'tvs')!.label; // broches : 1 = A, 2 = K
+tv = unwire(tv, 'VCC1', 'R1');
+tv = connect(connect(addPart(tv, 'resistor', 'R9', { resistance: '100' }), 'VCC1.+', 'R9.1'), 'R9.2', 'R1.1'); step(tvM, tv, 2);
+tv = connect(connect(tv, qv + '.2', 'R1.1'), qv + '.1', 'GND1.G'); step(tvM, tv, 3);
+const surge = (c: Circuit): Circuit => ({ ...c, parts: c.parts.map(p => p.label === 'VCC1' ? { ...p, props: { ...p.props, voltage: '24V' } } : p) });
+tv = surge(tv); step(tvM, tv, 4);
+// sans la TVS, la surtension grille la LED : l'étape finale refuse
+const noTvs = surge({ ...tv, parts: tv.parts.filter(p => p.label !== qv), wires: tv.wires.filter(w => ![w.from?.part, w.to?.part].includes(tv.parts.find(p => p.label === qv)!.id)) }); assert.ok(ledMa(noTvs, false) > 25); assert.notEqual(progress(tvM, noTvs), 4);
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');

@@ -111,6 +111,8 @@ const coil = (c: Circuit, a: [Part[], string[]], b: [Part[], string[]]) => c.par
 const zener = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'zen'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 // broche (A, K) de la diode Schottky ajoutée depuis le catalogue
 const schottky = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'sch'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
+// broche (A, K) de la diode TVS unidirectionnelle ajoutée depuis le catalogue
+const tvs = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'tvs'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 const volts = (c: Circuit) => parseValue(of(c, 'battery')[0]?.props.voltage);
 
 // ---------- Missions de programmation : on fait tourner le programme et on regarde ce qu'il fait. ----------
@@ -444,6 +446,17 @@ export const MISSIONS: Mission[] = [
       { text: 'Réglez la pile à 3 V et R1 à 100 Ω : la LED doit recevoir au moins 6 mA.', help: 'Avec une diode ordinaire (0,7 V) à la place, la LED n\'aurait qu\'environ 4 mA : la Schottky garde 0,4 V de plus pour la LED et R1.', done: c => volts(c) <= 3.5 && ledMa(c, false) >= 6 && ledMa(c, false) <= 25 },
     ],
     quiz: { q: 'Pourquoi choisir une Schottky plutôt qu\'une diode ordinaire pour protéger un montage sur pile ?', options: ['elle fait chuter moins la tension (environ 0,3 V au lieu de 0,7 V)', 'elle laisse passer le courant dans les deux sens', 'elle ne chauffe jamais'], answer: 0, why: 'Une diode Schottky (jonction métal-semiconducteur) a un seuil bas, environ 0,2 à 0,4 V, et commute très vite. Sur une pile de 3 V, perdre 0,3 V plutôt que 0,7 V laisse nettement plus de tension au montage. Son défaut : un courant de fuite en inverse plus élevé.' },
+  },
+  {
+    id: 'tvs', title: TITLES.tvs, goal: 'Protégez le montage d\'une surtension avec une diode TVS : montée en inverse, elle écrête la tension à environ 12 V et absorbe le surplus.', view: 'schematic',
+    start: from('Mission : la TVS', 'La LED est allumée sous 9 V. Une surtension à 24 V la ferait griller : une diode TVS du catalogue va l\'en protéger.'),
+    steps: [
+      { text: 'Ajoutez une diode TVS unidirectionnelle depuis le catalogue (cherchez « TVS-UNI »).', help: 'Le tiroir « ＋ pièces » ouvre le catalogue ; ses broches sont A (anode) et K (cathode), sa valeur est SMAJ12A : elle conduit à partir de 12 V.', done: c => tvs(c, 'K')[0].length > 0 },
+      { text: 'Placez une résistance de 100 Ω entre la pile (+) et R1 : supprimez le fil entre pile + et R1, puis passez par la résistance.', help: 'Touchez le fil puis « Supprimer ». Cette résistance, appelée résistance série, limitera le courant que la TVS devra absorber.', done: c => resBetween(c, 100, plus(c), lab(c, 'R1', '1')) && !linked(c, plus(c), lab(c, 'R1', '1')) && (lit(ledMa(c, false)) || volts(c) >= 20) },
+      { text: 'Reliez la cathode (K) de la TVS au point entre cette résistance et R1, et son anode (A) à la masse.', help: 'La TVS est montée en inverse, en parallèle du reste du montage. Sous 9 V elle ne fait rien, la LED reste allumée.', done: c => linked(c, tvs(c, 'K'), lab(c, 'R1', '1')) && linked(c, tvs(c, 'A'), gnd(c)) && (lit(ledMa(c, false)) || volts(c) >= 20) },
+      { text: 'Réglez la pile à 24 V (la surtension) : la LED doit rester dans sa plage de courant, sans griller.', help: 'Sans TVS, la LED recevrait environ 38 mA et grillerait. Avec elle, la tension du point protégé reste à environ 12 V.', done: c => volts(c) >= 20 && lit(ledMa(c, false)) },
+    ],
+    quiz: { q: 'Pendant la surtension de 24 V, la tension aux bornes de la TVS de 12 V est d\'environ…', options: ['12 V : la TVS l\'écrête, le surplus tombe dans la résistance série', '24 V : la TVS ne change rien', '0 V : la TVS court-circuite tout'], answer: 0, why: 'Une TVS reste invisible sous sa tension de seuil, puis conduit très fort et tient la tension près de ce seuil (l\'écrêtage). Le surplus se perd dans la résistance placée en série. Elle est faite pour absorber des impulsions brèves (foudre, décharge électrostatique, coupure d\'une bobine), pas une surtension permanente.' },
   },
 ];
 
