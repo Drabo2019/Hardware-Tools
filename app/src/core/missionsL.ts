@@ -6,6 +6,7 @@ import { TRI_L, TRI_START } from './missionsTri';
 import { DIA_L, DIA_START } from './missionsDia';
 import { IGB_L, IGB_START } from './missionsIgb';
 import { JFE_L, JFE_START } from './missionsJfe';
+import { PMO_L, PMO_START } from './missionsPmo';
 // Cartes de mission traduites (portugais, swahili ; anglais, allemand, arabe dans missionsL2.ts). Les étapes suivent l'ordre de MISSIONS : [texte, aide?].
 // Le français reste dans missions.ts ; les autres langues retombent sur lui.
 export interface MissionL { goal: string; steps: [string, string?][]; quiz: { q: string; options: string[]; why: string } }
@@ -150,7 +151,7 @@ const sw = (() => {
   return m;
 })();
 
-export const MISSIONS_L: Record<string, Record<string, MissionL>> = Object.fromEntries(Object.entries({ ...MORE_L, pt, sw }).map(([l, m]) => [l, { ...m, ...AOP_L[l], ...MOS_L[l], ...SCR_L[l], ...TRI_L[l], ...DIA_L[l], ...IGB_L[l], ...JFE_L[l] }]));
+export const MISSIONS_L: Record<string, Record<string, MissionL>> = Object.fromEntries(Object.entries({ ...MORE_L, pt, sw }).map(([l, m]) => [l, { ...m, ...AOP_L[l], ...MOS_L[l], ...SCR_L[l], ...TRI_L[l], ...DIA_L[l], ...IGB_L[l], ...JFE_L[l], ...PMO_L[l] }]));
 
 // Circuit de départ : titre, notes et, pour les missions de programmation, la consigne en tête du programme.
 // [titre, notes?, consigne du programme?] — dans l'ordre de missions.ts, mêmes ids.
@@ -186,7 +187,7 @@ const START: Record<string, Record<string, Start>> = {
 };
 // Traduit le circuit de départ d'une mission (sans effet pour le français).
 export function localStart<T extends { title: string; notes?: string; parts: { props: Record<string, string> }[] }>(c: T, id: string, lang: string): T {
-  const s = START[lang]?.[id] ?? AOP_START[lang]?.[id] ?? MOS_START[lang]?.[id] ?? SCR_START[lang]?.[id] ?? TRI_START[lang]?.[id] ?? DIA_START[lang]?.[id] ?? IGB_START[lang]?.[id] ?? JFE_START[lang]?.[id]; if (!s) return c;
+  const s = START[lang]?.[id] ?? AOP_START[lang]?.[id] ?? MOS_START[lang]?.[id] ?? SCR_START[lang]?.[id] ?? TRI_START[lang]?.[id] ?? DIA_START[lang]?.[id] ?? IGB_START[lang]?.[id] ?? JFE_START[lang]?.[id] ?? PMO_START[lang]?.[id]; if (!s) return c;
   const parts = s[2] ? c.parts.map(p => typeof p.props.code === 'string' ? { ...p, props: { ...p.props, code: p.props.code.replace(/^(#include[^\n]*\nServo[^\n]*\n\n)?\/\/ [^\n]*/, (_, top = '') => `${top}// ${s[2]}`) } } : p) : c.parts;
   return { ...c, title: s[0], ...(c.notes !== undefined && s[1] ? { notes: s[1] } : {}), parts };
 }

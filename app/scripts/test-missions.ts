@@ -158,6 +158,17 @@ jf = connect(jf, qj + '.2', 'GND1.G'); step(jfM, jf, 3); assert.ok(ledMa(jf, fal
 jf = { ...jf, wires: jf.wires.filter(w => !((w.from?.part === jf.parts.find(p => p.label === qj)!.id && w.from.pin === '2') || (w.to?.part === jf.parts.find(p => p.label === qj)!.id && w.to.pin === '2'))) };
 jf = connect(connect(addPart(jf, 'resistor', 'R9', { resistance: '22k' }), 'R9.1', qj + '.2'), 'R9.2', 'GND1.G'); step(jfM, jf, 4);
 
+// 20. MOSFET canal P : côté positif, grille tirée à la masse par le bouton, rappel vers le +
+const pmM = get('pmos'); let pm = pmM.start(); step(pmM, pm, 0);
+const pmCat = (JSON.parse(readFileSync('public/catalog/extra.json', 'utf8')).parts as CatPart[]).find(p => p.id === 'IRF9540N')!;
+pm = makePart(pm, pmCat, [600, 400]); step(pmM, pm, 1); const qp = pm.parts.find(p => p.props.sym === 'pmos')!.label; // broches : 1 = G, 2 = D, 3 = S
+pm = unwire(pm, 'VCC1', 'R1');
+pm = connect(connect(pm, 'VCC1.+', qp + '.3'), qp + '.2', 'R1.1'); step(pmM, pm, 2);
+pm = addPart(pm, 'button', 'SW1'); step(pmM, pm, 3);
+pm = connect(connect(pm, qp + '.1', 'SW1.1'), 'SW1.2', 'GND1.G'); step(pmM, pm, 4);
+pm = connect(connect(addPart(pm, 'resistor', 'R9', { resistance: '100k' }), 'R9.1', qp + '.1'), 'R9.2', 'VCC1.+'); step(pmM, pm, 5);
+assert.ok(ledMa(pm, true) > 3 && ledMa(pm, false) < 0.1, 'LED commandée par le MOSFET canal P');
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');

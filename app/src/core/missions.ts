@@ -101,6 +101,8 @@ const dia = (c: Circuit, name: string): [Part[], string[]] => { const p = c.part
 const igbt = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'igbt'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 // broche (D, S, G) du JFET à canal N ajouté depuis le catalogue
 const jfet = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'njf'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
+// broche (G, D, S) du MOSFET à canal P ajouté depuis le catalogue
+const pmos = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'pmos'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 
 // ---------- Missions de programmation : on fait tourner le programme et on regarde ce qu'il fait. ----------
 // Images toutes les 50 ms ; null si le programme ne se compile pas ou s'arrête sur une erreur.
@@ -379,6 +381,18 @@ export const MISSIONS: Mission[] = [
       { text: 'Remplacez ce fil par une résistance de 22 kΩ entre la source et la masse : la LED s\'éteint.', help: 'Touchez le fil puis « Supprimer ». Le courant du JFET traverse la résistance et monte la source au-dessus de la grille : la tension grille-source devient négative et pince le canal.', done: c => resBetween(c, 22e3, jfet(c, 'S'), gnd(c)) && linked(c, jfet(c, 'G'), gnd(c)) && ledMa(c, false) < 0.1 },
     ],
     quiz: { q: 'Grille et source reliées toutes deux à la masse, le JFET…', options: ['conduit', 'est bloqué', 'conduit seulement si la grille est positive'], answer: 0, why: 'Un JFET est normalement passant : à tension grille-source nulle, il laisse passer son courant maximal. Il se bloque quand cette tension devient négative (environ −2 V ici, la « tension de pincement »). La résistance de source en fabrique une toute seule : c\'est l\'autopolarisation.' },
+  },
+  {
+    id: 'pmos', title: TITLES.pmos, goal: 'Commandez la LED côté positif avec un MOSFET à canal P : il conduit quand sa grille est tirée vers la masse, sous la tension de sa source.', view: 'schematic',
+    start: from('Mission : le MOSFET canal P', 'La LED est allumée en permanence. Un MOSFET à canal P (par exemple l\'IRF9540N du catalogue) va couper son alimentation, côté positif de la pile.'),
+    steps: [
+      { text: 'Ajoutez un MOSFET à canal P depuis le catalogue (cherchez « IRF9540N »).', help: 'Le tiroir « ＋ pièces » ouvre le catalogue ; ses broches sont G (grille), D (drain) et S (source).', done: c => pmos(c, 'G')[0].length > 0 },
+      { text: 'Supprimez le fil entre la pile (+) et la résistance R1, puis reliez pile + à la source (S) et le drain (D) à R1.', help: 'Touchez le fil puis « Supprimer ». Un canal P se place du côté du positif : sa source va à l\'alimentation, contrairement au canal N dont la source va à la masse.', done: c => linked(c, plus(c), pmos(c, 'S')) && linked(c, pmos(c, 'D'), lab(c, 'R1', '1')) && !linked(c, plus(c), lab(c, 'R1', '1')) },
+      { text: 'Ajoutez un bouton poussoir.', done: has('button') },
+      { text: 'Reliez la grille (G) au bouton, et l\'autre côté du bouton à la masse.', help: 'Bouton enfoncé, la grille tombe à 0 V alors que la source est à 9 V : la tension grille-source vaut −9 V, le MOSFET conduit et la LED s\'allume.', done: c => linked(c, pmos(c, 'G'), pin(c, 'button', '1', '2')) && linked(c, pin(c, 'button', '1', '2'), gnd(c)) && lit(ledMa(c, true)) },
+      { text: 'Ajoutez une résistance de 100 kΩ entre la grille et la pile +.', help: 'Bouton relâché, elle tire la grille au niveau de la source : tension grille-source nulle, le MOSFET est bloqué et la LED éteinte. Sans elle, la grille reste « en l\'air ».', done: c => resBetween(c, 1e5, pmos(c, 'G'), plus(c)) && lit(ledMa(c, true)) && ledMa(c, false) < 0.1 },
+    ],
+    quiz: { q: 'Pour bloquer un MOSFET à canal P, il faut que la tension de grille soit…', options: ['proche de celle de la source', 'à 0 V, la masse', 'plus basse que celle de la source'], answer: 0, why: 'Un canal P conduit quand sa grille est plus basse que sa source d\'au moins son seuil (tension grille-source négative). Pour le bloquer, on ramène la grille au niveau de la source, ici avec la résistance vers le +. C\'est l\'inverse du canal N, qui conduit quand la grille est plus haute que la source.' },
   },
 ];
 
