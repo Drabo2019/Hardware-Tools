@@ -107,6 +107,9 @@ const pmos = (c: Circuit, name: string): [Part[], string[]] => { const p = c.par
 const pnp = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'pnp'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 // vrai si une inductance du catalogue a une broche sur chacun des deux groupes de broches
 const coil = (c: Circuit, a: [Part[], string[]], b: [Part[], string[]]) => c.parts.some(p => p.props.sym === 'ind' && ((linked(c, [[p], ['1']], a) && linked(c, [[p], ['2']], b)) || (linked(c, [[p], ['2']], a) && linked(c, [[p], ['1']], b))));
+// broche (A, K) de la diode Zener ajoutée depuis le catalogue
+const zener = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'zen'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
+const volts = (c: Circuit) => parseValue(of(c, 'battery')[0]?.props.voltage);
 
 // ---------- Missions de programmation : on fait tourner le programme et on regarde ce qu'il fait. ----------
 // Images toutes les 50 ms ; null si le programme ne se compile pas ou s'arrête sur une erreur.
@@ -419,6 +422,16 @@ export const MISSIONS: Mission[] = [
       { text: 'Placez maintenant l\'inductance en parallèle de la LED, entre son anode (A) et sa cathode (K) : la LED s\'éteint.', help: 'Rétablissez le fil entre R1 et la LED, puis reliez l\'inductance aux deux broches de la LED. Le courant préfère le fil (l\'inductance) à la LED : elle est court-circuitée.', done: c => coil(c, pin(c, 'led', 'A'), pin(c, 'led', 'K')) && ledMa(c, false) < 0.1 },
     ],
     quiz: { q: 'Une fois le courant établi, une inductance en courant continu se comporte comme…', options: ['un fil (un court-circuit)', 'un interrupteur ouvert', 'une résistance'], answer: 0, why: 'Une inductance s\'oppose aux variations du courant, pas à sa valeur : une fois le courant stable, plus rien ne varie et elle se réduit à son fil. C\'est quand le courant change, à l\'ouverture d\'un bouton ou en courant alternatif, qu\'elle réagit, par exemple avec une surtension aux bornes d\'un relais qu\'on coupe.' },
+  },
+  {
+    id: 'zener', title: TITLES.zener, goal: 'Faites de la diode Zener un seuil : montée en inverse, elle ne laisse passer le courant qu\'au-delà de sa tension (5,1 V), et la LED ne s\'allume qu\'à ce prix.', view: 'schematic',
+    start: from('Mission : la Zener', 'La LED est allumée sous 9 V. Une diode Zener 5,1 V du catalogue va lui imposer un seuil.'),
+    steps: [
+      { text: 'Ajoutez une diode Zener depuis le catalogue (cherchez « ZENER »).', help: 'Le tiroir « ＋ pièces » ouvre le catalogue ; ses broches sont A (anode) et K (cathode), sa valeur est 5V1 : la tension où elle conduit en inverse.', done: c => zener(c, 'K')[0].length > 0 },
+      { text: 'Supprimez le fil entre la cathode (K) de la LED et la masse, puis reliez K de la LED à la cathode (K) de la Zener et l\'anode (A) de la Zener à la masse.', help: 'Touchez le fil puis « Supprimer ». La Zener est montée à l\'envers : sa cathode côté LED. Sous 9 V la LED reste allumée : il reste 9 − 5,1 V pour la LED et R1.', done: c => linked(c, pin(c, 'led', 'K'), zener(c, 'K')) && linked(c, zener(c, 'A'), gnd(c)) && !linked(c, pin(c, 'led', 'K'), gnd(c)) && (lit(ledMa(c, false)) || volts(c) < 8) },
+      { text: 'Réglez la pile à 6 V : la LED s\'éteint.', help: 'Il faut 5,1 V pour la Zener et environ 2 V pour la LED : à 6 V, la Zener ne conduit pas et le courant s\'arrête.', done: c => volts(c) <= 7 && ledMa(c, false) < 0.1 },
+    ],
+    quiz: { q: 'Avec cette Zener de 5,1 V montée en inverse en série avec la LED, la LED peut s\'allumer à partir de…', options: ['environ 7 V (5,1 V de la Zener + environ 2 V de la LED)', 'environ 2 V, comme sans la Zener', 'exactement 5,1 V'], answer: 0, why: 'En inverse, la Zener bloque jusqu\'à sa tension Zener (5,1 V), puis la tient à peu près constante : c\'est un seuil, et la base d\'une référence de tension. Elle s\'ajoute au seuil de la LED. Montée dans l\'autre sens, elle se comporterait comme une diode ordinaire (environ 0,7 V).' },
   },
 ];
 

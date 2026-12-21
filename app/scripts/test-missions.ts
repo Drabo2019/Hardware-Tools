@@ -190,6 +190,16 @@ id = connect(connect(id, 'R1.2', ql2 + '.1'), ql2 + '.2', 'LED1.A'); step(inM, i
 const idQ = connect(connect(connect(unwire(unwire(id, 'R1', ql2), ql2, 'LED1'), 'R1.2', 'LED1.A'), ql2 + '.1', 'LED1.A'), ql2 + '.2', 'LED1.K');
 step(inM, idQ, 3); assert.ok(ledMa(idQ, false) < 0.1, 'LED court-circuitée par l\'inductance');
 
+// 23. Zener : montée en inverse en série avec la LED, seuil de 5,1 V + LED
+const zeM = get('zener'); let ze = zeM.start(); step(zeM, ze, 0);
+const zeCat = [...JSON.parse(readFileSync('public/catalog/parts.json', 'utf8')).parts, ...JSON.parse(readFileSync('public/catalog/extra.json', 'utf8')).parts].find((p: CatPart) => p.id === 'ZENER') as CatPart;
+ze = makePart(ze, zeCat, [600, 400]); step(zeM, ze, 1); const qz = ze.parts.find(p => p.props.sym === 'zen')!.label; // broches : 1 = A, 2 = K
+ze = unwire(ze, 'LED1', 'GND1');
+ze = connect(connect(ze, 'LED1.K', qz + '.2'), qz + '.1', 'GND1.G'); step(zeM, ze, 2); assert.ok(ledMa(ze, false) > 1, 'LED allumée à 9 V avec la Zener');
+ze = { ...ze, parts: ze.parts.map(p => p.label === 'VCC1' ? { ...p, props: { ...p.props, voltage: '6V' } } : p) }; step(zeM, ze, 3);
+// la Zener montée dans l'autre sens ne bloque rien : la LED reste allumée à 6 V, l'étape finale refuse
+const zeRev = connect(connect(unwire(unwire(ze, 'LED1', qz), qz, 'GND1'), 'LED1.K', qz + '.1'), qz + '.2', 'GND1.G'); assert.ok(ledMa(zeRev, false) > 1, 'Zener à l\'endroit : simple diode'); assert.notEqual(progress(zeM, zeRev), 3);
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');
