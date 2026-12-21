@@ -137,6 +137,17 @@ di = unwire(di, 'LED1', 'GND1');
 di = connect(connect(di, 'LED1.K', qd + '.1'), qd + '.2', 'GND1.G'); step(diM, di, 2);
 di = { ...di, parts: di.parts.map(p => p.label === 'VCC1' ? { ...p, props: { ...p.props, voltage: '48V' } } : p.label === 'R1' ? { ...p, props: { ...p.props, resistance: '2.2k' } } : p) }; step(diM, di, 3);
 
+// 18. IGBT : comme le MOSFET, LED sur le collecteur, grille commandée par bouton + résistance de rappel
+const igM = get('igbt'); let ig = igM.start(); step(igM, ig, 0);
+const igCat = (JSON.parse(readFileSync('public/catalog/extra.json', 'utf8')).parts as CatPart[]).find(p => p.id === 'IGBT')!;
+ig = makePart(ig, igCat, [600, 400]); step(igM, ig, 1); const qi = ig.parts.find(p => p.props.sym === 'igbt')!.label; // broches : 1 = G, 2 = C, 3 = E
+ig = unwire(ig, 'LED1', 'GND1');
+ig = connect(connect(ig, 'LED1.K', qi + '.2'), qi + '.3', 'GND1.G'); step(igM, ig, 2);
+ig = addPart(ig, 'button', 'SW1'); step(igM, ig, 3);
+ig = connect(connect(ig, 'VCC1.+', 'SW1.1'), 'SW1.2', qi + '.1'); step(igM, ig, 4);
+ig = connect(connect(addPart(ig, 'resistor', 'R9', { resistance: '100k' }), 'R9.1', qi + '.1'), 'R9.2', 'GND1.G'); step(igM, ig, 5);
+assert.ok(ledMa(ig, true) > 3 && ledMa(ig, false) < 0.1, 'LED commandée par la grille de l\'IGBT');
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');

@@ -97,6 +97,8 @@ const scr = (c: Circuit, name: string): [Part[], string[]] => { const p = c.part
 const tri = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'triac'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 // broche (MT1, MT2) du diac ajouté depuis le catalogue
 const dia = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'diac'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
+// broche (G, C, E) de l'IGBT ajouté depuis le catalogue
+const igbt = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'igbt'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 
 // ---------- Missions de programmation : on fait tourner le programme et on regarde ce qu'il fait. ----------
 // Images toutes les 50 ms ; null si le programme ne se compile pas ou s'arrête sur une erreur.
@@ -352,6 +354,18 @@ export const MISSIONS: Mission[] = [
       { text: 'Réglez la pile à 48 V et la résistance à 2,2 kΩ.', help: 'Au-delà de 32 V environ, le diac « claque » et conduit. La résistance limite alors le courant de la LED (entre 3 et 25 mA).', done: c => of(c, 'battery').some(p => parseValue(p.props.voltage) >= 40) && lit(ledMa(c, false)) },
     ],
     quiz: { q: 'Avec la pile à 20 V, que fait le diac ?', options: ['il bloque : aucun courant ne passe', 'il conduit comme une diode', 'il conduit comme un fil'], answer: 0, why: 'Un diac ne conduit qu\'au-delà de sa tension de claquage (environ 32 V), dans un sens comme dans l\'autre. En dessous, c\'est un interrupteur ouvert. Dans un gradateur, il sert à n\'envoyer l\'impulsion sur la gâchette du triac qu\'à partir d\'un certain niveau de tension.' },
+  },
+  {
+    id: 'igbt', title: TITLES.igbt, goal: 'Commandez la LED avec un IGBT : comme un MOSFET, c\'est la tension sur la grille qui ouvre le passage, mais il tient de bien plus fortes puissances.', view: 'schematic',
+    start: from('Mission : l\'IGBT', 'La LED est allumée en permanence. Un IGBT (cherchez « IGBT » dans le catalogue) va la commander.'),
+    steps: [
+      { text: 'Ajoutez un IGBT depuis le catalogue (cherchez « IGBT »).', help: 'Le tiroir « ＋ pièces » ouvre le catalogue ; ses broches sont G (grille), C (collecteur) et E (émetteur).', done: c => igbt(c, 'G')[0].length > 0 },
+      { text: 'Supprimez le fil entre la cathode (K) de la LED et la masse, puis reliez K au collecteur (C) et l\'émetteur (E) à la masse.', help: 'Touchez le fil puis « Supprimer ».', done: c => linked(c, pin(c, 'led', 'K'), igbt(c, 'C')) && linked(c, igbt(c, 'E'), gnd(c)) && !linked(c, pin(c, 'led', 'K'), gnd(c)) },
+      { text: 'Ajoutez un bouton poussoir.', done: has('button') },
+      { text: 'Reliez pile + → bouton → grille (G).', help: 'La LED doit être éteinte au repos et allumée bouton enfoncé. Comme pour le MOSFET, la grille ne consomme aucun courant, donc pas de résistance de protection. Son seuil est plus haut (environ 5 V) : la pile de 9 V suffit.', done: c => linked(c, igbt(c, 'G'), pin(c, 'button', '1', '2')) && lit(ledMa(c, true)) && ledMa(c, false) < 0.1 },
+      { text: 'Ajoutez une résistance de 100 kΩ entre la grille et la masse.', help: 'Sans elle, la grille reste « en l\'air » bouton relâché : elle capte les parasites et peut garder sa charge.', done: c => resBetween(c, 1e5, igbt(c, 'G'), gnd(c)) && lit(ledMa(c, true)) && ledMa(c, false) < 0.1 },
+    ],
+    quiz: { q: 'Comment un IGBT est-il commandé ?', options: ['par la tension sur sa grille, comme un MOSFET', 'par un courant de base, comme un transistor bipolaire', 'par une impulsion qui le verrouille, comme un thyristor'], answer: 0, why: 'L\'IGBT associe une entrée de MOSFET (grille isolée, pas de courant en régime établi) à une sortie de transistor bipolaire, qui supporte de fortes tensions et de forts courants : variateurs de moteurs, chauffage par induction. Son seuil de grille est plus haut qu\'un MOSFET « logic level » : on le pilote en général sous 10 à 15 V.' },
   },
 ];
 
