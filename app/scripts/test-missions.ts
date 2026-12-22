@@ -253,6 +253,15 @@ for (const id of ['1N4148', '1N4007']) {
   const fwd = connect(connect(base, 'R1.2', qd + '.1'), qd + '.2', 'LED1.A'); step(dM, fwd, 3); assert.ok(ledMa(fwd, false) > 3, 'diode passante : LED allumée');
 }
 
+// 27. Condensateur : bouton, puis condensateur du bouton vers la masse ; 1000 µF retarde l'extinction, 100 µF non
+const caM = get('capacitor'); let ca = caM.start(); step(caM, ca, 0);
+const caCat = allCat.find(p => p.id === 'CAP-ELEC')!;
+ca = makePart(ca, caCat, [600, 400]); step(caM, ca, 1); const qc = ca.parts.find(p => p.props.sym === 'capp')!.label; // broches : 1 = +, 2 = −
+ca = addPart(unwire(ca, 'VCC1', 'R1'), 'button', 'SW1'); ca = connect(connect(ca, 'VCC1.+', 'SW1.1'), 'SW1.2', 'R1.1'); step(caM, ca, 2);
+const caBad = connect(connect(ca, 'R1.1', qc + '.2'), qc + '.1', 'GND1.G'); assert.equal(progress(caM, caBad), 2, 'condensateur à l\'envers refusé');
+ca = connect(connect(ca, 'R1.1', qc + '.1'), qc + '.2', 'GND1.G'); step(caM, ca, 3); // 100 µF par défaut : trop court
+ca = { ...ca, parts: ca.parts.map(p => p.label === qc ? { ...p, props: { ...p.props, value: '1000µF' } } : p) }; step(caM, ca, 4);
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');
