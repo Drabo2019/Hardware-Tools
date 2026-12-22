@@ -4,7 +4,7 @@ import { autoPlace as bbPlace, autoWire } from '../src/core/breadboard';
 import { addPart, connect, type Circuit } from '../src/core/circuit';
 import { MISSIONS, ledMa, progress } from '../src/core/missions';
 import { autoPlace, autoRoute, boardOf, fitBoard } from '../src/core/pcb';
-import { simulate } from '../src/sim';
+import { live, simulate } from '../src/sim';
 
 const get = (id: string) => MISSIONS.find(m => m.id === id)!;
 for (const m of MISSIONS) {
@@ -386,6 +386,14 @@ for (const [pn, a, k, col, em] of [['pc817', 1, 2, 4, 3], ['4n35', 1, 2, 5, 4]] 
   x = connect(connect(unwire(x, 'LED1', 'GND1'), 'LED1.K', `${u}.${col}`), `${u}.${em}`, 'GND1.G'); step(opM, x, 3);
   assert.ok(ledMa(x, true) > 5 && ledMa(x, true) < 8 && ledMa(x, false) < 0.01, `${pn} ${ledMa(x, true)} mA`);
 }
+
+// 38. Supercondensateur : bouton, supercondensateur (la LED reste allumée), puis résistance de charge ; animé à l'écran
+const scM = get('supercap'); let sc = scM.start(); step(scM, sc, 0);
+sc = makePart(sc, allCat.find(p => p.id === 'CAP-SUPER-5V5')!, [600, 900]); step(scM, sc, 1); const sL = sc.parts.at(-1)!.label;
+sc = addPart(unwire(sc, 'VCC1', 'R1'), 'button', 'SW1'); sc = connect(connect(sc, 'VCC1.+', 'SW1.1'), 'SW1.2', 'R1.1'); step(scM, sc, 2);
+assert.equal(progress(scM, connect(connect(sc, 'R1.1', sL + '.2'), sL + '.1', 'GND1.G')), 2, 'supercondensateur à l\'envers refusé');
+sc = connect(connect(sc, 'R1.1', sL + '.1'), sL + '.2', 'GND1.G'); step(scM, sc, 3); assert.ok(live(sc), 'simulation animée');
+sc = addPart(unwire(sc, 'SW1', 'R1'), 'resistor', 'R2', { resistance: '47' }); sc = connect(connect(sc, 'SW1.2', 'R2.1'), 'R2.2', 'R1.1'); step(scM, sc, 4);
 
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';

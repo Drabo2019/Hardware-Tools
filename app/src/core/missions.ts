@@ -134,6 +134,17 @@ const afterRelease = (() => { const known = new WeakMap<Circuit, [number, number
     if (led) { for (let i = 0; i < 3000; i++) next(down); for (let t = 1; t <= 3000; t++) { const r = next(); if (t === 200) v[0] = (r.sol.iElem[led.label] ?? 0) * 1000; if (t === 3000) v[1] = (r.sol.iElem[led.label] ?? 0) * 1000; } }
   } catch { v = [0, 0]; }
   known.set(c, v); return v; }; })();
+// supercondensateur supportant la pile de 5 V (la cellule 2,7 V ne convient pas), + côté R1, l'autre broche à la masse
+const supercap = (c: Circuit) => c.parts.filter(p => /^CAP-SUPER(-5V5)?$/.test(p.props.pn ?? ''));
+const supercapOn = (c: Circuit) => capBetween({ ...c, parts: c.parts.filter(p => p.props.sym !== 'capp' || supercap(c).includes(p)) }, lab(c, 'R1', '1'), gnd(c)) && supercap(c).length > 0;
+// courant de la LED (mA) 20 s après avoir relâché le bouton, tenu 2 min avant. Pas de 50 ms : les constantes de temps sont en dizaines de secondes. Mémorisé.
+const backup = (() => { const known = new WeakMap<Circuit, number>(); return (c: Circuit): number => {
+  let v = known.get(c); if (v !== undefined) return v; v = 0;
+  try {
+    const led = of(c, 'led')[0], next = stepper(buildNetlist(c), 0.05), down = new Set(of(c, 'button').map(p => p.id));
+    if (led) { for (let i = 0; i < 2400; i++) next(down); for (let i = 0; i < 400; i++) v = (next().sol.iElem[led.label] ?? 0) * 1000; }
+  } catch { v = 0; }
+  known.set(c, v); return v; }; })();
 // valeur (ohms) de la photorésistance du catalogue
 const ldrOhms = (c: Circuit) => parseValue(c.parts.find(p => p.props.sym === 'ldr')?.props.value);
 // idem pour la thermistance CTN
@@ -590,6 +601,19 @@ export const MISSIONS: Mission[] = [
       { text: 'Réglez-le à 1000 µF : la LED reste allumée quelques instants après le relâchement du bouton.', help: 'Avec 100 µF, la LED s\'éteint en moins d\'un dixième de seconde ; avec 1000 µF, la décharge dure plusieurs secondes. Il faut qu\'elle brille encore 0,2 s après le relâchement et soit éteinte au bout de 3 s.', done: c => capBetween(c, lab(c, 'R1', '1'), gnd(c)) && afterRelease(c)[0] >= 3 && afterRelease(c)[1] < 0.1 },
     ],
     quiz: { q: 'Pourquoi la LED reste-t-elle allumée un moment après le relâchement du bouton ?', options: ['le condensateur chargé se décharge dans R1 et la LED', 'le bouton est resté collé', 'la pile se décharge lentement'], answer: 0, why: 'Le condensateur stocke de la charge électrique, comme un petit réservoir. Bouton enfoncé il se remplit ; bouton relâché il se vide dans R1 et la LED, avec une constante de temps de l\'ordre de R × C (ici 470 Ω × 1000 µF, environ 0,5 s). Plus la capacité est grande, plus l\'extinction est lente.' },
+  },
+  {
+    id: 'supercap', title: TITLES.supercap, goal: 'Découvrez le supercondensateur : une réserve des milliers de fois plus grande qu\'un condensateur ordinaire. Il garde la LED allumée après la coupure de l\'alimentation.', view: 'schematic',
+    start: () => build('Mission : le supercondensateur', 'La LED (sous 5 V) représente une horloge à garder en vie. Un bouton va simuler la coupure de courant, puis un supercondensateur prendra le relais.',
+      [['battery', 'VCC1', '5V', 0, 400], ['resistor', 'R1', '330', 400, 200], ['led', 'LED1', 'Red', 1000, 200], ['ground', 'GND1', '', 1200, 700]],
+      [['VCC1.+', 'R1.1'], ['R1.2', 'LED1.A'], ['LED1.K', 'GND1.G'], ['VCC1.-', 'GND1.G']]),
+    steps: [
+      { text: 'Ajoutez un supercondensateur 5,5 V depuis le catalogue (cherchez « CAP-SUPER-5V5 »).', help: 'Le tiroir « ＋ pièces » ouvre le catalogue ; ses broches sont + et −. Sa capacité, 0,47 F, vaut 470 000 µF. La cellule « CAP-SUPER-2V7 » ne convient pas : elle ne supporte pas 5 V.', done: c => supercap(c).length > 0 },
+      { text: 'Ajoutez un bouton poussoir, supprimez le fil entre la pile et R1, puis reliez pile + → bouton → R1.', help: 'Touchez le fil puis « Supprimer ». Bouton enfoncé, le courant est là ; relâché, c\'est la coupure : pour l\'instant la LED s\'éteint.', done: c => linked(c, plus(c), pin(c, 'button', '1', '2')) && !linked(c, plus(c), lab(c, 'R1', '1')) && lit(ledMa(c, true)) && ledMa(c, false) < 0.1 },
+      { text: 'Branchez le supercondensateur entre l\'entrée de R1 et la masse, le + côté R1. La LED reste allumée après le relâchement.', help: 'Activez la simulation, appuyez puis relâchez : le supercondensateur alimente seul la LED. Elle faiblit très lentement, sur plusieurs minutes. Mal polarisé, il serait détruit.', done: c => supercapOn(c) && backup(c) >= 3 },
+      { text: 'Protégez la charge : placez une résistance de 47 Ω entre le bouton et R1, le + du supercondensateur restant côté R1.', help: 'Vide, un supercondensateur se comporte presque comme un court-circuit. La résistance limite le courant de charge à environ 100 mA. En contrepartie la charge prend du temps : la LED ne s\'allume qu\'après une dizaine de secondes.', done: c => supercapOn(c) && resBetween(c, 47, pin(c, 'button', '1', '2'), lab(c, 'R1', '1')) && !linked(c, pin(c, 'button', '1', '2'), lab(c, 'R1', '1')) && backup(c) >= 3 },
+    ],
+    quiz: { q: 'Pourquoi limite-t-on le courant de charge d\'un supercondensateur vide ?', options: ['vide, il se comporte presque comme un court-circuit', 'il se polarise à l\'envers', 'il ne se charge que par impulsions'], answer: 0, why: 'La tension d\'un condensateur vide est nulle : seule la résistance du circuit limite alors le courant, et avec 0,47 F l\'appel dure longtemps. Le supercondensateur sert surtout de secours (horloge, mémoire) ; chaque cellule ne supporte qu\'environ 2,7 V, et on en met deux en série pour 5,5 V.' },
   },
   {
     id: 'ldr', title: TITLES.ldr, goal: 'Découvrez la photorésistance (LDR) : sa résistance baisse quand la lumière augmente. Elle commande ici la LED, qui s\'allume en pleine lumière.', view: 'schematic',
