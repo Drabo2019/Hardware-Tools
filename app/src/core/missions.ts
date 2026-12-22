@@ -158,6 +158,10 @@ const ripple = (() => { const known = new WeakMap<Circuit, number>(); return (c:
   } catch { v = Infinity; }
   known.set(c, v); return v; }; })();
 const beadIn = (c: Circuit) => inline(c, 'bead', lab(c, 'VCC2', '+'), lab(c, 'R1', '1')) && !linked(c, lab(c, 'VCC2', '+'), lab(c, 'R1', '1'));
+// broche (par son nom : IN, GND, OUT) du régulateur L7805
+const reg = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.pn === 'L7805'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
+const regVout = (c: Circuit) => { const [[u], [o]] = reg(c, 'OUT'); try { return u ? simulate(c).pinV[`${u.id}.${o}`] ?? NaN : NaN; } catch { return NaN; } };
+const regulating = (c: Circuit) => linked(c, plus(c), reg(c, 'IN')) && linked(c, reg(c, 'OUT'), lab(c, 'R1', '1')) && linked(c, reg(c, 'GND'), gnd(c)) && !linked(c, plus(c), lab(c, 'R1', '1')) && Math.abs(regVout(c) - 5) < 0.1;
 // valeur (ohms) de la photorésistance du catalogue
 const ldrOhms = (c: Circuit) => parseValue(c.parts.find(p => p.props.sym === 'ldr')?.props.value);
 // idem pour la thermistance CTN
@@ -639,6 +643,17 @@ export const MISSIONS: Mission[] = [
       { text: 'Ajoutez un condensateur de 100 nF entre la sortie de la perle (côté R1) et la masse.', help: 'Le condensateur offre au parasite un chemin très court vers la masse, la perle l\'empêche d\'arriver. Tracez sur 0,04 ms : la tension monte, oscille au démarrage puis reste lisse. Sur une vraie carte, ce condensateur se soude au plus près du circuit protégé.', done: c => beadIn(c) && between(c, 'capacitor', lab(c, 'R1', '1'), gnd(c)) && ripple(c) < 0.05 },
     ],
     quiz: { q: 'Une ferrite enlève-t-elle un ronflement de 50 Hz sur une alimentation ?', options: ['non : à 50 Hz elle se comporte presque comme un fil', 'oui : elle bloque tout courant alternatif', 'oui, à condition de la monter en parallèle'], answer: 0, why: 'L\'impédance d\'une ferrite ne devient grande qu\'à partir de quelques mégahertz, où elle transforme le parasite en chaleur. Contre les basses fréquences il faut de gros condensateurs ou un régulateur. Deux pièges en CEM : un courant continu trop fort sature la perle et lui fait perdre son effet, et sans condensateur derrière elle le filtre reste faible.' },
+  },
+  {
+    id: 'regul', title: TITLES.regul, goal: 'Découvrez le régulateur linéaire : il fournit une tension fixe de 5 V, même quand la tension d\'entrée change.', view: 'schematic',
+    start: from('Mission : le régulateur', 'La LED représente un circuit qui doit recevoir 5 V. La pile fournit 9 V : un régulateur L7805 va s\'intercaler.'),
+    steps: [
+      { text: 'Ajoutez un régulateur 5 V depuis le catalogue (cherchez « L7805 »).', help: 'Le tiroir « ＋ pièces » ouvre le catalogue ; ses broches sont IN (entrée), GND (masse) et OUT (sortie).', done: c => c.parts.some(p => p.props.pn === 'L7805') },
+      { text: 'Intercalez-le : supprimez le fil entre pile + et R1, reliez pile + → IN, OUT → R1 et GND → la masse. La sortie donne 5 V.', help: 'Touchez le fil puis « Supprimer ». Lancez la simulation : la tension est de 9 V en entrée et de 5 V en sortie.', done: regulating },
+      { text: 'Ajoutez 330 nF entre IN et la masse, et 100 nF entre OUT et la masse.', help: 'La fiche technique les demande : ils évitent que le régulateur oscille et absorbent les appels de courant. En CEM, soudez-les au plus près de ses broches, avec un retour de masse court.', done: c => between(c, 'capacitor', reg(c, 'IN'), gnd(c)) && between(c, 'capacitor', reg(c, 'OUT'), gnd(c)) },
+      { text: 'Passez la pile à 12 V : la sortie reste à 5 V et la LED ne change pas.', help: 'Double-touchez la pile. Les 7 V en trop sont transformés en chaleur par le régulateur. À l\'inverse, sous 7 V environ il ne peut plus tenir ses 5 V : il lui faut 2 V de marge.', done: c => regulating(c) && parseValue(of(c, 'battery')[0]?.props.voltage) >= 11 },
+    ],
+    quiz: { q: 'Un 7805 alimenté en 12 V fournit 0,5 A. Quelle puissance dissipe-t-il en chaleur ?', options: ['3,5 W : il lui faut un radiateur', '0 W : il ne fait que réguler', '0,5 W : il reste froid'], answer: 0, why: 'Un régulateur linéaire brûle la différence : (12 V − 5 V) × 0,5 A = 3,5 W. Sans radiateur, un boîtier TO-220 dépasse alors 200 °C en théorie et se met en protection. Quand l\'écart ou le courant est grand, on préfère un régulateur à découpage, bien plus efficace mais plus bruyant.' },
   },
   {
     id: 'ldr', title: TITLES.ldr, goal: 'Découvrez la photorésistance (LDR) : sa résistance baisse quand la lumière augmente. Elle commande ici la LED, qui s\'allume en pleine lumière.', view: 'schematic',

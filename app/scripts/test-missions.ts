@@ -402,6 +402,17 @@ fe = connect(connect(unwire(fe, 'VCC2', 'R1'), 'VCC2.+', fL + '.1'), fL + '.2', 
 fe = addPart(fe, 'capacitor', 'C1', { capacitance: '100n' }); fe = connect(connect(fe, 'R1.1', 'C1.1'), 'C1.2', 'GND1.G'); step(feM, fe, 3);
 assert.ok(Math.abs(simulate(fe).sol.v[1]) >= 0 && live(fe) === null);
 
+// 40. Régulateur : 5 V en sortie sous 9 V et 12 V, chute de tension sous 7 V, courant pris sur la pile
+const rgM = get('regul'); let rg = rgM.start(); step(rgM, rg, 0);
+rg = makePart(rg, allCat.find(p => p.id === 'L7805')!, [600, 600]); step(rgM, rg, 1); const rU = rg.parts.at(-1)!; // broches : 1 IN, 2 GND, 3 OUT
+rg = connect(connect(connect(unwire(rg, 'VCC1', 'R1'), 'VCC1.+', `${rU.label}.1`), `${rU.label}.3`, 'R1.1'), `${rU.label}.2`, 'GND1.G'); step(rgM, rg, 2);
+rg = addPart(addPart(rg, 'capacitor', 'C1', { capacitance: '330n' }), 'capacitor', 'C2', { capacitance: '100n' });
+rg = connect(connect(connect(connect(rg, `${rU.label}.1`, 'C1.1'), 'C1.2', 'GND1.G'), `${rU.label}.3`, 'C2.1'), 'C2.2', 'GND1.G'); step(rgM, rg, 3);
+const fed = (v: string) => { const x = { ...rg, parts: rg.parts.map(p => p.label === 'VCC1' ? { ...p, props: { voltage: v } } : p) }; return { x, r: simulate(x) }; };
+step(rgM, fed('12V').x, 4);
+for (const [v, out] of [['9V', 5], ['12V', 5], ['6V', 4], ['1V', 0]] as const) assert.ok(Math.abs(fed(v).r.pinV[`${rU.id}.3`] - out) < 0.05, `régulateur ${v} : ${fed(v).r.pinV[`${rU.id}.3`]} V`);
+const inMa = fed('12V').r.sol.iSrc.VCC1 * 1000, outMa = ledMa(fed('12V').x, false); assert.ok(inMa > outMa + 3 && inMa < outMa + 10, `entrée ${inMa} mA, sortie ${outMa} mA`);
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');

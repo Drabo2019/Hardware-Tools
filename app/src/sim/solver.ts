@@ -61,6 +61,7 @@ function solveStep(nl: Netlist, h: number | null, vPrev: number[], vGuess: numbe
     ops.forEach((o, i) => {
       const r = N + vs.length + i, mode = opMode.get(o) ?? 0; const set = (row: number, node: number, val: number) => { if (node) A[row][node - 1] += val; };
       if (o.out) A[o.out - 1][r] += 1;
+      if (o.src) A[o.src - 1][r] -= 1;
       if (mode === 3) { A[r][r] = 1; return; }
       set(r, o.out, 1);
       if (mode === 0) { set(r, o.p, -GAIN); set(r, o.n, GAIN); }
@@ -121,6 +122,7 @@ const pulled = (k: Relay, v: number[], on: boolean) => Math.abs(v[k.a1] - v[k.a2
 const opNext = (o: OpAmp, v: number[], cur: [boolean, boolean]): [boolean, boolean] => {
   const vd = v[o.p] - v[o.n]; if (o.oc) return vd < 0 ? [false, true] : [true, false];
   const t = GAIN * vd, hi = v[o.vp] - o.hi, lo = v[o.vn] + o.lo;
+  if (o.src !== undefined && hi <= lo) return [false, true]; // régulateur sans tension d'entrée : sortie à la masse
   if (cur[0]) return t >= hi ? [true, false] : [false, false];
   if (cur[1]) return t <= lo ? [false, true] : [false, false];
   return t > hi ? [true, false] : t < lo ? [false, true] : [false, false];
