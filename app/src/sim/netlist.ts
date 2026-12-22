@@ -17,7 +17,7 @@ export interface Fet { label: string; partId: number; g: number; d: number; s: n
 export interface Thy { label: string; partId: number; a: number; k: number; g: number | null; m1: number; m2: number; bi: boolean; vbo: number; r: number; ih: number }
 export interface Relay { label: string; partId: number; a1: number; a2: number; com: number; no: number; nc: number; volts: number }
 // Amplificateur opérationnel (ou comparateur) : une entrée par amplificateur d'un boîtier ; hi et lo = marges de sortie par rapport à V+ et V−.
-export interface OpAmp { label: string; partId: number; p: number; n: number; out: number; vp: number; vn: number; hi: number; lo: number; oc: boolean; src?: number /* régulateur : le courant de sortie vient de ce nœud */ }
+export interface OpAmp { label: string; partId: number; p: number; n: number; out: number; vp: number; vn: number; hi: number; lo: number; oc: boolean; src?: number /* régulateur : le courant de sortie vient de ce nœud */; eff?: number /* à découpage : rendement */ }
 export interface Netlist { nodes: number; opamps: OpAmp[]; elements: Element[]; relays: Relay[]; bjts: Bjt[]; fets: Fet[]; thys: Thy[]; switches: Switch[]; timers: Timer[]; pinNode: Map<string, number>; warnings: string[] }
 
 export const AC_HZ = 50;
@@ -54,10 +54,10 @@ export function buildNetlist(c: Circuit, io?: Io): Netlist {
     if (d.kind === 'P') {
       const reg = regOf(p);
       if (reg) { // un amplificateur suiveur d'une référence interne, dont le courant de sortie est pris sur l'entrée
-        const at = (pin: string) => pinNode.get(`${p.id}.${pin}`)!; const ref = ++n, inp = at(reg.in), gnd = at(reg.gnd), out = at(reg.out);
-        for (const [pin, name] of [[reg.in, 'IN'], [reg.gnd, 'GND'], [reg.out, 'OUT']]) if (!c.wires.some(w => w.view === 'schematic' && ((w.from && key(w.from.part, w.from.pin) === `${p.id}.${pin}`) || (w.to && key(w.to.part, w.to.pin) === `${p.id}.${pin}`)))) warnings.push(`${p.label}.${name} n'est pas reliée.`);
+        const at = (pin: string) => pinNode.get(`${p.id}.${pin}`)!; const ref = ++n, inp = at(reg.in), gnd = at(reg.gnd), out = at(reg.out), sense = reg.fb ? at(reg.fb) : out;
+        for (const [pin, name] of [[reg.in, 'IN'], [reg.gnd, 'GND'], [reg.out, 'OUT'], ...(reg.fb ? [[reg.fb, 'FB']] : [])]) if (!c.wires.some(w => w.view === 'schematic' && ((w.from && key(w.from.part, w.from.pin) === `${p.id}.${pin}`) || (w.to && key(w.to.part, w.to.pin) === `${p.id}.${pin}`)))) warnings.push(`${p.label}.${name} n'est pas reliée.`);
         elements.push({ kind: 'V', label: `${p.label}.ref`, partId: p.id, a: ref, b: gnd, value: reg.volts, hidden: true }, { kind: 'R', label: `${p.label}.q`, partId: p.id, a: inp, b: gnd, value: 2000, hidden: true }); // consommation propre : quelques mA
-        opamps.push({ label: p.label, partId: p.id, p: ref, n: out, out, vp: inp, vn: gnd, hi: reg.drop, lo: 0, oc: false, src: inp }); continue;
+        opamps.push({ label: p.label, partId: p.id, p: ref, n: sense, out, vp: inp, vn: gnd, hi: reg.drop, lo: 0, oc: false, src: inp, eff: reg.eff }); continue;
       }
       const op = opampOf(p);
       if (op) {

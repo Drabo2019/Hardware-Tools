@@ -162,6 +162,14 @@ const beadIn = (c: Circuit) => inline(c, 'bead', lab(c, 'VCC2', '+'), lab(c, 'R1
 const reg = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.pn === 'L7805'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 const regVout = (c: Circuit) => { const [[u], [o]] = reg(c, 'OUT'); try { return u ? simulate(c).pinV[`${u.id}.${o}`] ?? NaN : NaN; } catch { return NaN; } };
 const regulating = (c: Circuit) => linked(c, plus(c), reg(c, 'IN')) && linked(c, reg(c, 'OUT'), lab(c, 'R1', '1')) && linked(c, reg(c, 'GND'), gnd(c)) && !linked(c, plus(c), lab(c, 'R1', '1')) && Math.abs(regVout(c) - 5) < 0.1;
+// broche (par son nom : VIN, OUT, GND, FB) du LM2596
+const buck = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.pn === 'LM2596'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
+const buckFed = (c: Circuit) => linked(c, plus(c), buck(c, 'VIN')) && linked(c, buck(c, 'GND'), gnd(c)) && !linked(c, plus(c), lab(c, 'R1', '1'));
+// bobine entre OUT et la charge, diode Schottky de la masse (A) vers OUT (K)
+const buckStage = (c: Circuit) => buckFed(c) && inline(c, 'ind', buck(c, 'OUT'), lab(c, 'R1', '1')) && !linked(c, buck(c, 'OUT'), lab(c, 'R1', '1'))
+  && c.parts.some(p => p.props.sym === 'sch' && linked(c, [[p], ['1']], gnd(c)) && linked(c, [[p], ['2']], buck(c, 'OUT')));
+const loadVolts = (c: Circuit) => { const r = c.parts.find(p => p.label === 'R1'); try { return r ? simulate(c).pinV[`${r.id}.1`] ?? NaN : NaN; } catch { return NaN; } };
+const buckSet = (c: Circuit) => buckStage(c) && !linked(c, buck(c, 'FB'), lab(c, 'R1', '1')) && Math.abs(loadVolts(c) - 5) < 0.2;
 // valeur (ohms) de la photorésistance du catalogue
 const ldrOhms = (c: Circuit) => parseValue(c.parts.find(p => p.props.sym === 'ldr')?.props.value);
 // idem pour la thermistance CTN
@@ -654,6 +662,20 @@ export const MISSIONS: Mission[] = [
       { text: 'Passez la pile à 12 V : la sortie reste à 5 V et la LED ne change pas.', help: 'Double-touchez la pile. Les 7 V en trop sont transformés en chaleur par le régulateur. À l\'inverse, sous 7 V environ il ne peut plus tenir ses 5 V : il lui faut 2 V de marge.', done: c => regulating(c) && parseValue(of(c, 'battery')[0]?.props.voltage) >= 11 },
     ],
     quiz: { q: 'Un 7805 alimenté en 12 V fournit 0,5 A. Quelle puissance dissipe-t-il en chaleur ?', options: ['3,5 W : il lui faut un radiateur', '0 W : il ne fait que réguler', '0,5 W : il reste froid'], answer: 0, why: 'Un régulateur linéaire brûle la différence : (12 V − 5 V) × 0,5 A = 3,5 W. Sans radiateur, un boîtier TO-220 dépasse alors 200 °C en théorie et se met en protection. Quand l\'écart ou le courant est grand, on préfère un régulateur à découpage, bien plus efficace mais plus bruyant.' },
+  },
+  {
+    id: 'decoup', title: TITLES.decoup, goal: 'Découvrez le régulateur à découpage : il abaisse 12 V à 5 V en hachant le courant, et gaspille très peu en chaleur.', view: 'schematic',
+    start: () => build('Mission : le régulateur à découpage', 'R1 représente un appareil qui doit recevoir 5 V et consomme 0,5 A. La pile fournit 12 V : un LM2596 va l\'abaisser.',
+      [['battery', 'VCC1', '12V', 0, 700], ['resistor', 'R1', '10', 2200, 700, 90], ['ground', 'GND1', '', 2200, 1400]],
+      [['VCC1.+', 'R1.1', [0, 100], [2200, 100]], ['R1.2', 'GND1.G'], ['VCC1.-', 'GND1.G', [0, 1300], [2200, 1300]]]),
+    steps: [
+      { text: 'Ajoutez un LM2596 depuis le catalogue (cherchez « LM2596 »).', help: 'Le tiroir « ＋ pièces » ouvre le catalogue. VIN est l\'entrée, OUT la sortie hachée, FB la mesure de la tension de sortie, /ON_OFF la mise en veille.', done: c => c.parts.some(p => p.props.pn === 'LM2596') },
+      { text: 'Alimentez-le : supprimez le fil entre pile + et R1, puis reliez pile + → VIN et GND → la masse.', help: 'Reliez aussi /ON_OFF à la masse : le circuit est alors toujours en marche.', done: buckFed },
+      { text: 'Ajoutez une inductance (« INDUCTOR ») entre OUT et R1, et une diode Schottky (« 1N5822 ») : anode (A) à la masse, cathode (K) sur OUT.', help: 'La fiche technique conseille 33 µH. La bobine emmagasine l\'énergie quand l\'interrupteur interne est fermé, puis la restitue à travers la diode quand il s\'ouvre.', done: buckStage },
+      { text: 'Réglez la sortie à 5 V : 3 kΩ entre la sortie (côté R1) et FB, 1 kΩ entre FB et la masse.', help: 'Le circuit ajuste sa sortie pour avoir 1,23 V sur FB : Vs = 1,23 × (1 + 3000 / 1000) ≈ 4,9 V. Sans ces résistances, ne branchez jamais un appareil fragile : la sortie n\'est pas réglée.', done: buckSet },
+      { text: 'Ajoutez les condensateurs : 100 µF entre VIN et la masse, 220 µF entre la sortie (côté R1) et la masse.', help: 'En CEM, la boucle condensateur d\'entrée, circuit, diode doit être la plus courte possible : le courant y est coupé 150 000 fois par seconde. Éloignez le fil de FB de la bobine.', done: c => buckSet(c) && between(c, 'capacitor', buck(c, 'VIN'), gnd(c)) && between(c, 'capacitor', lab(c, 'R1', '1'), gnd(c)) },
+    ],
+    quiz: { q: 'Pourquoi un régulateur à découpage chauffe-t-il beaucoup moins qu\'un 7805 pour passer de 12 V à 5 V ?', options: ['il coupe et rétablit le courant au lieu de brûler la différence', 'il a un plus gros boîtier', 'il diminue le courant demandé par l\'appareil'], answer: 0, why: 'Son interrupteur est soit ouvert, soit fermé : il dissipe peu, et la bobine lisse le résultat. Ici l\'appareil prend 0,5 A sous 5 V, mais la pile ne fournit qu\'environ 0,26 A sous 12 V, contre plus de 0,5 A avec un 7805. Le prix à payer : plus de composants et des parasites, à filtrer (ferrite, condensateurs, boucles courtes).' },
   },
   {
     id: 'ldr', title: TITLES.ldr, goal: 'Découvrez la photorésistance (LDR) : sa résistance baisse quand la lumière augmente. Elle commande ici la LED, qui s\'allume en pleine lumière.', view: 'schematic',

@@ -61,7 +61,8 @@ function solveStep(nl: Netlist, h: number | null, vPrev: number[], vGuess: numbe
     ops.forEach((o, i) => {
       const r = N + vs.length + i, mode = opMode.get(o) ?? 0; const set = (row: number, node: number, val: number) => { if (node) A[row][node - 1] += val; };
       if (o.out) A[o.out - 1][r] += 1;
-      if (o.src) A[o.src - 1][r] -= 1;
+      // à découpage : courant d'entrée = courant de sortie × (Vs / Ve) / rendement, estimé sur l'itération précédente
+      if (o.src) A[o.src - 1][r] -= o.eff ? Math.max(0, Math.min(1, (v[o.out] - v[o.vn]) / Math.max(v[o.vp] - v[o.vn], 1e-3) / o.eff)) : 1;
       if (mode === 3) { A[r][r] = 1; return; }
       set(r, o.out, 1);
       if (mode === 0) { set(r, o.p, -GAIN); set(r, o.n, GAIN); }
@@ -92,7 +93,7 @@ function solveStep(nl: Netlist, h: number | null, vPrev: number[], vGuess: numbe
     for (const e of nl.elements) if (e.kind === 'D') { const { is, n } = e.model!; const nvt = n * VT; const raw = v[e.a] - v[e.b]; const old = vd.get(e)!; const lim = limit(raw, old, nvt, is); if (Math.abs(lim - raw) > 1e-9 || Math.abs(lim - old) > 1e-7) nonlin = true; vd.set(e, lim); }
     nl.bjts.forEach((q, i) => [q.pol * (v[q.b] - v[q.e]), q.pol * (v[q.b] - v[q.c])].forEach((raw, k) => { const old = vq[i][k]; const lim = limit(raw, old, VT, IS); if (Math.abs(lim - raw) > 1e-9 || Math.abs(lim - old) > 1e-7) nonlin = true; vq[i][k] = lim; }));
     nl.fets.forEach((f, i) => [f.pol * (v[f.g] - v[f.s]), f.pol * (v[f.d] - v[f.s])].forEach((raw, k) => { const old = vf[i][k], lim = old + Math.max(-1.5, Math.min(1.5, raw - old)); if (Math.abs(lim - raw) > 1e-9 || Math.abs(lim - old) > 1e-7) nonlin = true; vf[i][k] = lim; }));
-    const hasD = nl.bjts.length > 0 || nl.fets.length > 0 || nl.elements.some(e => e.kind === 'D');
+    const hasD = nl.bjts.length > 0 || nl.fets.length > 0 || nl.elements.some(e => e.kind === 'D') || nl.opamps.some(o => o.eff); // découpage : itérer jusqu'au courant d'entrée stable
     if (!hasD || (!nonlin && dmax < 1e-6)) {
       const iSrc: Record<string, number> = {}, iElem: Record<string, number> = {}; k = 0;
       for (const e of nl.elements) {

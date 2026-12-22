@@ -413,6 +413,20 @@ step(rgM, fed('12V').x, 4);
 for (const [v, out] of [['9V', 5], ['12V', 5], ['6V', 4], ['1V', 0]] as const) assert.ok(Math.abs(fed(v).r.pinV[`${rU.id}.3`] - out) < 0.05, `régulateur ${v} : ${fed(v).r.pinV[`${rU.id}.3`]} V`);
 const inMa = fed('12V').r.sol.iSrc.VCC1 * 1000, outMa = ledMa(fed('12V').x, false); assert.ok(inMa > outMa + 3 && inMa < outMa + 10, `entrée ${inMa} mA, sortie ${outMa} mA`);
 
+// 41. Découpage : LM2596 + bobine + Schottky + pont diviseur ; la pile fournit bien moins de courant que la charge
+const dcM = get('decoup'); let dc = dcM.start(); step(dcM, dc, 0);
+const addCat = (c: Circuit, id: string, at: [number, number]) => { const x = makePart(c, allCat.find(p => p.id === id)!, at); return { x, l: x.parts.at(-1)!.label, id: x.parts.at(-1)!.id }; };
+const lm = addCat(dc, 'LM2596', [600, 400]); dc = lm.x; step(dcM, dc, 1); const U = lm.l; // broches : 1 VIN, 2 OUT, 3 GND, 4 FB
+dc = connect(connect(unwire(dc, 'VCC1', 'R1'), 'VCC1.+', `${U}.1`), `${U}.3`, 'GND1.G'); step(dcM, dc, 2);
+const lx = addCat(dc, 'INDUCTOR', [1300, 300]), dx = addCat(lx.x, '1N5822', [1100, 800]); dc = dx.x;
+dc = connect(connect(connect(connect(dc, `${U}.2`, `${lx.l}.1`), `${lx.l}.2`, 'R1.1'), 'GND1.G', `${dx.l}.1`), `${dx.l}.2`, `${U}.2`); step(dcM, dc, 3);
+dc = addPart(addPart(dc, 'resistor', 'R2', { resistance: '3k' }), 'resistor', 'R3', { resistance: '1k' });
+dc = connect(connect(connect(connect(dc, 'R1.1', 'R2.1'), 'R2.2', `${U}.4`), `${U}.4`, 'R3.1'), 'R3.2', 'GND1.G'); step(dcM, dc, 4);
+dc = addPart(addPart(dc, 'capacitor', 'C1', { capacitance: '100u' }), 'capacitor', 'C2', { capacitance: '220u' });
+dc = connect(connect(connect(connect(dc, `${U}.1`, 'C1.1'), 'C1.2', 'GND1.G'), 'R1.1', 'C2.1'), 'C2.2', 'GND1.G'); step(dcM, dc, 5);
+const dr = simulate(dc), iBat = dr.sol.iSrc.VCC1, iLoad = dr.sol.iElem.R1;
+assert.ok(Math.abs(iLoad - 0.492) < 0.01 && iBat > 0.24 && iBat < 0.29, `découpage : pile ${iBat} A, charge ${iLoad} A`);
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');
