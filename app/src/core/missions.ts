@@ -145,6 +145,19 @@ const backup = (() => { const known = new WeakMap<Circuit, number>(); return (c:
     if (led) { for (let i = 0; i < 2400; i++) next(down); for (let i = 0; i < 400; i++) v = (next().sol.iElem[led.label] ?? 0) * 1000; }
   } catch { v = 0; }
   known.set(c, v); return v; }; })();
+// ondulation (V crête à crête) aux bornes de R1, sur la dernière période du parasite, après 40 µs. 0 parasite rapide : Infinity. Mémorisé : 16 000 pas.
+const ripple = (() => { const known = new WeakMap<Circuit, number>(); return (c: Circuit): number => {
+  let v = known.get(c); if (v !== undefined) return v; v = Infinity;
+  try {
+    const nl = buildNetlist(c), f = Math.max(0, ...nl.elements.map(e => e.wave ? e.f ?? 0 : 0)), r = c.parts.find(p => p.label === 'R1'), node = r && nl.pinNode.get(`${r.id}.1`);
+    if (f >= 1e6 && f <= 2e7 && node) {
+      const next = stepper(nl, 1 / (40 * f)), n = Math.round(4e-5 * 40 * f); let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < n; i++) { const u = next().sol.v[node]; if (i >= n - 40) { lo = Math.min(lo, u); hi = Math.max(hi, u); } }
+      v = hi - lo;
+    }
+  } catch { v = Infinity; }
+  known.set(c, v); return v; }; })();
+const beadIn = (c: Circuit) => inline(c, 'bead', lab(c, 'VCC2', '+'), lab(c, 'R1', '1')) && !linked(c, lab(c, 'VCC2', '+'), lab(c, 'R1', '1'));
 // valeur (ohms) de la photorésistance du catalogue
 const ldrOhms = (c: Circuit) => parseValue(c.parts.find(p => p.props.sym === 'ldr')?.props.value);
 // idem pour la thermistance CTN
@@ -614,6 +627,18 @@ export const MISSIONS: Mission[] = [
       { text: 'Protégez la charge : placez une résistance de 47 Ω entre le bouton et R1, le + du supercondensateur restant côté R1.', help: 'Vide, un supercondensateur se comporte presque comme un court-circuit. La résistance limite le courant de charge à environ 100 mA. En contrepartie la charge prend du temps : la LED ne s\'allume qu\'après une dizaine de secondes.', done: c => supercapOn(c) && resBetween(c, 47, pin(c, 'button', '1', '2'), lab(c, 'R1', '1')) && !linked(c, pin(c, 'button', '1', '2'), lab(c, 'R1', '1')) && backup(c) >= 3 },
     ],
     quiz: { q: 'Pourquoi limite-t-on le courant de charge d\'un supercondensateur vide ?', options: ['vide, il se comporte presque comme un court-circuit', 'il se polarise à l\'envers', 'il ne se charge que par impulsions'], answer: 0, why: 'La tension d\'un condensateur vide est nulle : seule la résistance du circuit limite alors le courant, et avec 0,47 F l\'appel dure longtemps. Le supercondensateur sert surtout de secours (horloge, mémoire) ; chaque cellule ne supporte qu\'environ 2,7 V, et on en met deux en série pour 5,5 V.' },
+  },
+  {
+    id: 'ferrite', title: TITLES.ferrite, goal: 'Découvrez la perle de ferrite : presque un fil en continu, un frein pour les parasites rapides. Avec un condensateur, elle nettoie une alimentation.', view: 'schematic',
+    start: () => build('Mission : la perle de ferrite', 'R1 représente un circuit sensible alimenté en 5 V (VCC1). VCC2 ajoute un parasite de 1 V à 10 MHz, comme en produit une alimentation à découpage.',
+      [['battery', 'VCC1', '5V', 200, 900], ['battery', 'VCC2', '1V~10M', 200, 300], ['resistor', 'R1', '47', 1100, 600, 90], ['ground', 'GND1', '', 1100, 1300]],
+      [['VCC1.+', 'VCC2.-'], ['VCC2.+', 'R1.1', [1100, 100]], ['R1.2', 'GND1.G'], ['VCC1.-', 'GND1.G', [200, 1200], [1100, 1200]]]),
+    steps: [
+      { text: 'Ajoutez une perle de ferrite depuis le catalogue (cherchez « FERRITE-BEAD »).', help: 'Avant de la placer, lancez la simulation et tracez la tension de R1.1 sur 0,002 ms : le parasite fait osciller les 5 V de 4 à 6 V. La perle « 600R@100MHz » oppose 600 Ω à 100 MHz et moins de 1 Ω en continu.', done: c => c.parts.some(p => p.props.sym === 'bead') },
+      { text: 'Placez-la en série entre VCC2 et R1 : supprimez le fil entre VCC2 (+) et R1, puis passez par la perle.', help: 'Retracez R1.1 : l\'ondulation est à peu près divisée par deux. La perle seule freine le parasite, sans le supprimer. Le courant continu passe presque sans perte.', done: c => beadIn(c) && ripple(c) < 1.2 },
+      { text: 'Ajoutez un condensateur de 100 nF entre la sortie de la perle (côté R1) et la masse.', help: 'Le condensateur offre au parasite un chemin très court vers la masse, la perle l\'empêche d\'arriver. Tracez sur 0,04 ms : la tension monte, oscille au démarrage puis reste lisse. Sur une vraie carte, ce condensateur se soude au plus près du circuit protégé.', done: c => beadIn(c) && between(c, 'capacitor', lab(c, 'R1', '1'), gnd(c)) && ripple(c) < 0.05 },
+    ],
+    quiz: { q: 'Une ferrite enlève-t-elle un ronflement de 50 Hz sur une alimentation ?', options: ['non : à 50 Hz elle se comporte presque comme un fil', 'oui : elle bloque tout courant alternatif', 'oui, à condition de la monter en parallèle'], answer: 0, why: 'L\'impédance d\'une ferrite ne devient grande qu\'à partir de quelques mégahertz, où elle transforme le parasite en chaleur. Contre les basses fréquences il faut de gros condensateurs ou un régulateur. Deux pièges en CEM : un courant continu trop fort sature la perle et lui fait perdre son effet, et sans condensateur derrière elle le filtre reste faible.' },
   },
   {
     id: 'ldr', title: TITLES.ldr, goal: 'Découvrez la photorésistance (LDR) : sa résistance baisse quand la lumière augmente. Elle commande ici la LED, qui s\'allume en pleine lumière.', view: 'schematic',

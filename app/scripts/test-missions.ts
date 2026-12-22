@@ -395,6 +395,13 @@ assert.equal(progress(scM, connect(connect(sc, 'R1.1', sL + '.2'), sL + '.1', 'G
 sc = connect(connect(sc, 'R1.1', sL + '.1'), sL + '.2', 'GND1.G'); step(scM, sc, 3); assert.ok(live(sc), 'simulation animée');
 sc = addPart(unwire(sc, 'SW1', 'R1'), 'resistor', 'R2', { resistance: '47' }); sc = connect(connect(sc, 'SW1.2', 'R2.1'), 'R2.2', 'R1.1'); step(scM, sc, 4);
 
+// 39. Ferrite : en série elle divise l'ondulation par deux, avec 100 nF elle la supprime
+const feM = get('ferrite'); let fe = feM.start(); step(feM, fe, 0);
+fe = makePart(fe, allCat.find(p => p.id === 'FERRITE-BEAD')!, [600, 100]); step(feM, fe, 1); const fL = fe.parts.at(-1)!.label;
+fe = connect(connect(unwire(fe, 'VCC2', 'R1'), 'VCC2.+', fL + '.1'), fL + '.2', 'R1.1'); step(feM, fe, 2);
+fe = addPart(fe, 'capacitor', 'C1', { capacitance: '100n' }); fe = connect(connect(fe, 'R1.1', 'C1.1'), 'C1.2', 'GND1.G'); step(feM, fe, 3);
+assert.ok(Math.abs(simulate(fe).sol.v[1]) >= 0 && live(fe) === null);
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');

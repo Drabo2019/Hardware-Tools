@@ -85,6 +85,9 @@ export function buildNetlist(c: Circuit, io?: Io): Netlist {
         if (ds.t === 'R' || ds.t === 'C' || ds.t === 'L') {
           const a = at('1'), b = at('2'); if (a === b) warnings.push(`${p.label} est en court-circuit (ses deux broches sont au même nœud).`);
           elements.push({ kind: ds.t, label: p.label, partId: p.id, a, b, value: ds.value });
+        } else if (ds.t === 'B') { // résistance du fil (0,5 Ω) en série avec L en parallèle sur R : un fil en continu, ≈ z à 100 MHz
+          const a = at('1'), b = at('2'), mid = ++n, x = Math.SQRT2 * ds.z; if (a === b) warnings.push(`${p.label} est en court-circuit (ses deux broches sont au même nœud).`);
+          elements.push({ kind: 'L', label: `${p.label}.l`, partId: p.id, a, b: mid, value: x / (2 * Math.PI * 1e8), r: 0.01 }, hid('R', `${p.label}.p`, a, mid, x), { kind: 'R', label: p.label, partId: p.id, a: mid, b, value: 0.5 });
         } else if (ds.t === 'X') { // primaire 1-2, secondaire 3-4 : deux inductances couplées à 99,9 %
           const L1 = 10, L2 = L1 * ds.ratio ** 2, m = 0.999 * Math.sqrt(L1 * L2), s = `${p.label}.s`;
           elements.push({ kind: 'L', label: p.label, partId: p.id, a: at('1'), b: at('2'), value: L1, r: 10, mutual: { label: s, m } }, { kind: 'L', label: s, partId: p.id, a: at('3'), b: at('4'), value: L2, r: 10, mutual: { label: p.label, m } });
