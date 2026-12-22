@@ -113,6 +113,10 @@ const zener = (c: Circuit, name: string): [Part[], string[]] => { const p = c.pa
 const schottky = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'sch'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 // broche (A, K) de la diode TVS unidirectionnelle ajoutée depuis le catalogue
 const tvs = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'tvs'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
+// vrai si une pièce du catalogue de ce symbole a une broche sur chacun des deux groupes de broches (dans un sens ou dans l'autre)
+const inline = (c: Circuit, sym: string, a: [Part[], string[]], b: [Part[], string[]]) => c.parts.some(p => p.props.sym === sym && ((linked(c, [[p], ['1']], a) && linked(c, [[p], ['2']], b)) || (linked(c, [[p], ['2']], a) && linked(c, [[p], ['1']], b))));
+// broche (A, K) de la diode ordinaire ajoutée depuis le catalogue
+const diode = (c: Circuit, name: string): [Part[], string[]] => { const p = c.parts.filter(q => q.props.sym === 'dio'); return [p, p.map(q => String(q.props.pins.split('|').indexOf(name) + 1))]; };
 const volts = (c: Circuit) => parseValue(of(c, 'battery')[0]?.props.voltage);
 
 // ---------- Missions de programmation : on fait tourner le programme et on regarde ce qu'il fait. ----------
@@ -457,6 +461,16 @@ export const MISSIONS: Mission[] = [
       { text: 'Réglez la pile à 24 V (la surtension) : la LED doit rester dans sa plage de courant, sans griller.', help: 'Sans TVS, la LED recevrait environ 38 mA et grillerait. Avec elle, la tension du point protégé reste à environ 12 V.', done: c => volts(c) >= 20 && lit(ledMa(c, false)) },
     ],
     quiz: { q: 'Pendant la surtension de 24 V, la tension aux bornes de la TVS de 12 V est d\'environ…', options: ['12 V : la TVS l\'écrête, le surplus tombe dans la résistance série', '24 V : la TVS ne change rien', '0 V : la TVS court-circuite tout'], answer: 0, why: 'Une TVS reste invisible sous sa tension de seuil, puis conduit très fort et tient la tension près de ce seuil (l\'écrêtage). Le surplus se perd dans la résistance placée en série. Elle est faite pour absorber des impulsions brèves (foudre, décharge électrostatique, coupure d\'une bobine), pas une surtension permanente.' },
+  },
+  {
+    id: 'diode', title: TITLES.diode, goal: 'Découvrez la diode : un clapet pour le courant, qui ne passe que dans un sens. Montée à l\'envers, elle coupe la LED.', view: 'schematic',
+    start: from('Mission : la diode', 'La LED est allumée sous 9 V. Une diode ordinaire du catalogue va être placée en série avec elle.'),
+    steps: [
+      { text: 'Ajoutez une diode depuis le catalogue (cherchez « 1N4148 » ou « 1N4007 »).', help: 'Le tiroir « ＋ pièces » ouvre le catalogue ; ses broches sont A (anode) et K (cathode). Le courant passe de A vers K, dans le sens de la flèche du symbole.', done: c => diode(c, 'K')[0].length > 0 },
+      { text: 'Placez-la en série entre R1 et la LED, la cathode (K) côté R1 : supprimez le fil entre R1 et l\'anode (A) de la LED, puis passez par la diode. La LED s\'éteint.', help: 'Touchez le fil puis « Supprimer ». Montée ainsi, la diode est « à l\'envers » : le courant voudrait aller de la LED vers R1, elle le bloque.', done: c => inline(c, 'dio', lab(c, 'R1', '2'), pin(c, 'led', 'A')) && !linked(c, lab(c, 'R1', '2'), pin(c, 'led', 'A')) },
+      { text: 'Retournez la diode, l\'anode (A) côté R1 : la LED se rallume.', help: 'Échangez les deux fils de la diode. Le courant va de la pile vers la LED, dans le sens passant de la diode.', done: c => inline(c, 'dio', lab(c, 'R1', '2'), pin(c, 'led', 'A')) && linked(c, diode(c, 'A'), lab(c, 'R1', '2')) && lit(ledMa(c, false)) },
+    ],
+    quiz: { q: 'Une diode au silicium passante fait chuter la tension d\'environ…', options: ['0,7 V', '0,1 V', '5 V'], answer: 0, why: 'Une diode au silicium conduit à partir d\'environ 0,6 à 0,7 V dans le sens passant et bloque dans l\'autre. Cette chute s\'ajoute à celle de la LED. La Schottky, elle, ne perd que 0,2 à 0,4 V.' },
   },
 ];
 

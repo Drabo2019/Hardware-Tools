@@ -244,6 +244,15 @@ tv = surge(tv); step(tvM, tv, 4);
 // sans la TVS, la surtension grille la LED : l'étape finale refuse
 const noTvs = surge({ ...tv, parts: tv.parts.filter(p => p.label !== qv), wires: tv.wires.filter(w => ![w.from?.part, w.to?.part].includes(tv.parts.find(p => p.label === qv)!.id)) }); assert.ok(ledMa(noTvs, false) > 25); assert.notEqual(progress(tvM, noTvs), 4);
 
+// 26. Diode : à l'envers elle coupe la LED, retournée elle la rallume (1N4148 et 1N4007)
+for (const id of ['1N4148', '1N4007']) {
+  const dM = get('diode'); let d = dM.start(); step(dM, d, 0);
+  const cp = allCat.find(p => p.id === id)!; d = makePart(d, cp, [600, 400]); step(dM, d, 1); const qd = d.parts.find(p => p.props.sym === 'dio')!.label; // broches : 1 = A, 2 = K
+  const base = unwire(d, 'R1', 'LED1');
+  const rev = connect(connect(base, 'R1.2', qd + '.2'), qd + '.1', 'LED1.A'); step(dM, rev, 2); assert.ok(ledMa(rev, false) < 0.1, 'diode à l\'envers : LED éteinte');
+  const fwd = connect(connect(base, 'R1.2', qd + '.1'), qd + '.2', 'LED1.A'); step(dM, fwd, 3); assert.ok(ledMa(fwd, false) > 3, 'diode passante : LED allumée');
+}
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');
