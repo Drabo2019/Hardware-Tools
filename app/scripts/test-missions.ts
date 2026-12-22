@@ -439,6 +439,18 @@ assert.ok(ledMa(nand, false) > 5 && ledMa(nand, false) < 10, `porte ${ledMa(nand
 let and = connect(connect(gt, `${G}.3`, `${G}.4`), `${G}.3`, `${G}.5`); and = connect(and, `${G}.6`, 'R1.1'); step(gtM, and, 4);
 assert.ok(ledMa(and, false) < 0.01);
 
+// 43. CAN/CNA : potentiomètre sur A0 filtré par 100 nF, programme 2 bits, échelle R-2R
+const cnM = get('can'); let cn = cnM.start(); const unoId = cn.parts[0].id;
+cn = addPart(cn, 'potentiometer', 'P1');
+cn = connect(connect(connect(cn, 'P1.1', 'UNO1.GND'), 'P1.3', 'UNO1.5V'), 'P1.2', 'UNO1.A0'); step(cnM, cn, 1);
+cn = connect(connect(addPart(cn, 'capacitor', 'C1', { capacitance: '100n' }), 'C1.1', 'UNO1.A0'), 'C1.2', 'UNO1.GND'); step(cnM, cn, 2);
+cn = { ...cn, parts: cn.parts.map(p => p.id === unoId ? { ...p, props: { ...p.props, code: 'void setup() { pinMode(8, OUTPUT); pinMode(9, OUTPUT); }\nvoid loop() { int n = analogRead(A0) / 256; digitalWrite(8, n % 2); digitalWrite(9, n / 2); }' } } : p) }; step(cnM, cn, 3);
+for (const [l, v] of [['R1', '20k'], ['R2', '20k'], ['R3', '10k'], ['R4', '20k']]) cn = addPart(cn, 'resistor', l, { resistance: v });
+cn = connect(connect(connect(cn, 'UNO1.D8', 'R1.1'), 'R1.2', 'R2.1'), 'R2.2', 'UNO1.GND'); step(cnM, cn, 4);
+const dacC = connect(connect(connect(cn, 'R1.2', 'R3.1'), 'UNO1.D9', 'R4.1'), 'R4.2', 'R3.2'); step(cnM, dacC, 5);
+// sans le 10 k (D9 directement sur A), la sortie ne suit plus les marches
+assert.equal(progress(cnM, connect(dacC, 'R3.1', 'R3.2')), 4);
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');

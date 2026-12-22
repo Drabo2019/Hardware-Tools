@@ -333,6 +333,23 @@ void loop() {
 `;
 const addParts = 'Le bouton « ＋ pièces », en haut, ouvre le tiroir ; « </> Code » revient au programme.';
 
+// CAN/CNA : le programme écrit sur D9 D8 le nombre 0 à 3 lu sur A0 ; une échelle R-2R (20 k, 20 k, 10 k, 20 k) en refait une tension.
+const CAN_POS = [0, 37, 63, 100]; // positions du potentiomètre au milieu de chaque quart, dans un sens comme dans l'autre
+const codes = (c: Circuit, volts: (f: McuFrame) => number) => CAN_POS.map(pos => { const f = observe(turned(c, pos), 300); return f ? volts(f[f.length - 1]) : NaN; });
+const counts = (v: number[], step: number) => [v, [...v].reverse()].some(x => x.every((y, n) => Math.abs(y - n * step) < 0.25));
+const a0Wired = (c: Circuit) => potWired(c) && linked(c, pin(c, 'potentiometer', '2'), uno(c, 'A0'));
+const converts = once(c => {
+  const u = of(c, 'uno')[0]; if (!u || !a0Wired(c)) return false;
+  const bit = (f: McuFrame, name: string) => (f.r.pinV[`${u.id}.${name}`] ?? 0) > 2.5 ? 1 : 0;
+  return counts(codes(c, f => bit(f, 'D8') + 2 * bit(f, 'D9')), 1);
+});
+type End = [Part[], string[]];
+// les résistances de cette valeur, dans les deux sens : [pièce, une broche, l'autre]
+const rEnds = (c: Circuit, ohms: number) => of(c, 'resistor').filter(p => parseValue(p.props.resistance, 1000) === ohms).flatMap(p => [[p, '1', '2'], [p, '2', '1']] as const);
+// première moitié de l'échelle : 20 k de D8 au point A, 20 k de A à la masse
+const halves = (c: Circuit) => rEnds(c, 20000).flatMap(([a, x, y]) => linked(c, [[a], [x]], uno(c, 'D8')) && rEnds(c, 20000).some(([b, u, v]) => b !== a && linked(c, [[b], [u]], [[a], [y]]) && linked(c, [[b], [v]], zero(c))) ? [[[a], [y]] as End] : []);
+const laddered = once(c => halves(c).some(node => rEnds(c, 10000).some(([r, m, n]) => linked(c, [[r], [m]], node) && rEnds(c, 20000).some(([s, d, e]) => linked(c, [[s], [d]], uno(c, 'D9')) && linked(c, [[s], [e]], [[r], [n]])) && converts(c) && counts(codes(c, f => f.r.pinV[`${r.id}.${n}`] ?? NaN), 1.25))));
+
 export const MISSIONS: Mission[] = [
   {
     id: 'led', title: TITLES.led, goal: 'Construisez de zéro le premier circuit de tout électronicien.', view: 'schematic',
@@ -708,6 +725,18 @@ export const MISSIONS: Mission[] = [
       { text: 'Fabriquez un ET : reliez 1Y à 2A et 2B, puis R1 à 2Y au lieu de 1Y.', help: 'Une porte NON-ET dont les deux entrées sont reliées inverse le signal. NON-ET puis inversion donne ET : la LED ne s\'allume que si les deux interrupteurs sont à 1.', done: c => nandWired(c) && linked(c, nandIc(c, '1Y'), nandIc(c, '2A')) && linked(c, nandIc(c, '1Y'), nandIc(c, '2B')) && linked(c, nandIc(c, '2Y'), lab(c, 'R1', '1')) && !linked(c, nandIc(c, '1Y'), lab(c, 'R1', '1')) && truth(c, '2Y', (a, b) => a && b) },
     ],
     quiz: { q: 'Que faire des entrées des portes inutilisées d\'un circuit CMOS ?', options: ['les relier à la masse ou à VCC', 'les laisser en l\'air', 'les relier à une sortie inutilisée d\'une autre pile'], answer: 0, why: 'Une entrée CMOS en l\'air capte les parasites et bascule au hasard : le circuit consomme davantage et perturbe ses voisins. On la fixe à la masse ou à VCC. Le simulateur, lui, la lit comme un 0 : ne vous y fiez pas sur une vraie carte.' },
+  },
+  {
+    id: 'can', title: TITLES.can, goal: 'Découvrez la conversion : la carte transforme la tension d\'un potentiomètre en nombre (CAN), puis des résistances refont une tension à partir de ce nombre (CNA).', view: 'schematic',
+    start: () => coded(build('Mission : le CAN et le CNA', 'Une carte Uno seule. Son convertisseur analogique-numérique (CAN) lit A0 ; avec quatre résistances, vous fabriquerez un convertisseur numérique-analogique (CNA) de 2 bits.', [['uno', 'UNO1', '', 0, 500]], []), skeleton('D9 et D8 écrivent en binaire le nombre (0 à 3) lu sur A0.')),
+    steps: [
+      { text: 'Ajoutez un potentiomètre : extrémités (1 et 3) sur 5V et GND, curseur (2) sur A0.', help: 'Le curseur donne une tension qui varie en continu de 0 à 5 V : c\'est le signal analogique à convertir.', done: a0Wired },
+      { text: 'Ajoutez 100 nF entre A0 et GND.', help: 'En CEM, ce condensateur placé près de l\'entrée filtre les parasites avant la conversion. Avec un signal qui varie, il sert de filtre anti-repliement.', done: c => a0Wired(c) && between(c, 'capacitor', uno(c, 'A0'), zero(c)) },
+      { text: 'Programmez le CAN : découpez la mesure en 4 niveaux et écrivez ce nombre en binaire sur D9 (bit de poids fort) et D8.', help: 'pinMode(8, OUTPUT); pinMode(9, OUTPUT); puis int n = analogRead(A0) / 256; digitalWrite(8, n % 2); digitalWrite(9, n / 2);', done: converts },
+      { text: 'Commencez le CNA : 20 kΩ de D8 à un point A, et 20 kΩ de A à GND.', help: 'Double-touchez une résistance pour écrire sa valeur : 20k.', done: c => converts(c) && halves(c).length > 0 },
+      { text: 'Terminez-le : 10 kΩ entre A et un point S, et 20 kΩ de D9 à S. S est la sortie analogique.', help: 'C\'est un réseau R-2R : D9 pèse deux fois plus que D8. En tournant le potentiomètre, S monte par marches de 1,25 V (mesurez-la au multimètre).', done: laddered },
+    ],
+    quiz: { q: 'Avec un CAN de 10 bits et une référence de 5 V, le plus petit écart mesurable vaut environ…', options: ['5 mV', '0,5 V', '50 µV'], answer: 0, why: '10 bits donnent 1024 niveaux : 5 V / 1024 ≈ 4,9 mV (le quantum). La mesure n\'est jamais plus juste que la référence, et le signal doit être échantillonné à plus de deux fois sa fréquence la plus haute (Shannon).' },
   },
   {
     id: 'ldr', title: TITLES.ldr, goal: 'Découvrez la photorésistance (LDR) : sa résistance baisse quand la lumière augmente. Elle commande ici la LED, qui s\'allume en pleine lumière.', view: 'schematic',
