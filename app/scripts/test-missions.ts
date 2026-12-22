@@ -262,6 +262,14 @@ const caBad = connect(connect(ca, 'R1.1', qc + '.2'), qc + '.1', 'GND1.G'); asse
 ca = connect(connect(ca, 'R1.1', qc + '.1'), qc + '.2', 'GND1.G'); step(caM, ca, 3); // 100 µF par défaut : trop court
 ca = { ...ca, parts: ca.parts.map(p => p.label === qc ? { ...p, props: { ...p.props, value: '1000µF' } } : p) }; step(caM, ca, 4);
 
+// 28. Photorésistance : en série avec la LED, éteinte à 10 kΩ, allumée à 1 kΩ (lumière), éteinte à 1 MΩ (nuit)
+const ldM = get('ldr'); let ld = ldM.start(); step(ldM, ld, 0);
+const ldCat = allCat.find(p => p.id === 'LDR')!;
+ld = makePart(ld, ldCat, [600, 400]); step(ldM, ld, 1); const qLdr = ld.parts.find(p => p.props.sym === 'ldr')!.label;
+ld = unwire(ld, 'R1', 'LED1'); ld = connect(connect(ld, 'R1.2', qLdr + '.1'), qLdr + '.2', 'LED1.A'); step(ldM, ld, 2); assert.ok(ledMa(ld, false) < 3, 'LDR à 10 kΩ : LED éteinte');
+const setLdr = (c: Circuit, v: string): Circuit => ({ ...c, parts: c.parts.map(p => p.label === qLdr ? { ...p, props: { ...p.props, value: v } } : p) });
+ld = setLdr(ld, '1k'); step(ldM, ld, 3); ld = setLdr(ld, '1M'); step(ldM, ld, 4);
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');

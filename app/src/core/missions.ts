@@ -132,6 +132,8 @@ const afterRelease = (() => { const known = new WeakMap<Circuit, [number, number
     if (led) { for (let i = 0; i < 3000; i++) next(down); for (let t = 1; t <= 3000; t++) { const r = next(); if (t === 200) v[0] = (r.sol.iElem[led.label] ?? 0) * 1000; if (t === 3000) v[1] = (r.sol.iElem[led.label] ?? 0) * 1000; } }
   } catch { v = [0, 0]; }
   known.set(c, v); return v; }; })();
+// valeur (ohms) de la photorésistance du catalogue
+const ldrOhms = (c: Circuit) => parseValue(c.parts.find(p => p.props.sym === 'ldr')?.props.value);
 const volts = (c: Circuit) => parseValue(of(c, 'battery')[0]?.props.voltage);
 
 // ---------- Missions de programmation : on fait tourner le programme et on regarde ce qu'il fait. ----------
@@ -497,6 +499,17 @@ export const MISSIONS: Mission[] = [
       { text: 'Réglez-le à 1000 µF : la LED reste allumée quelques instants après le relâchement du bouton.', help: 'Avec 100 µF, la LED s\'éteint en moins d\'un dixième de seconde ; avec 1000 µF, la décharge dure plusieurs secondes. Il faut qu\'elle brille encore 0,2 s après le relâchement et soit éteinte au bout de 3 s.', done: c => capBetween(c, lab(c, 'R1', '1'), gnd(c)) && afterRelease(c)[0] >= 3 && afterRelease(c)[1] < 0.1 },
     ],
     quiz: { q: 'Pourquoi la LED reste-t-elle allumée un moment après le relâchement du bouton ?', options: ['le condensateur chargé se décharge dans R1 et la LED', 'le bouton est resté collé', 'la pile se décharge lentement'], answer: 0, why: 'Le condensateur stocke de la charge électrique, comme un petit réservoir. Bouton enfoncé il se remplit ; bouton relâché il se vide dans R1 et la LED, avec une constante de temps de l\'ordre de R × C (ici 470 Ω × 1000 µF, environ 0,5 s). Plus la capacité est grande, plus l\'extinction est lente.' },
+  },
+  {
+    id: 'ldr', title: TITLES.ldr, goal: 'Découvrez la photorésistance (LDR) : sa résistance baisse quand la lumière augmente. Elle commande ici la LED, qui s\'allume en pleine lumière.', view: 'schematic',
+    start: from('Mission : la photorésistance', 'La LED est allumée en permanence. Une photorésistance du catalogue va en faire un voyant qui dépend de la lumière.'),
+    steps: [
+      { text: 'Ajoutez une photorésistance depuis le catalogue (cherchez « LDR »).', help: 'Le tiroir « ＋ pièces » ouvre le catalogue ; elle a deux broches, sans polarité. Sa valeur (10k par défaut) représente la lumière ambiante.', done: c => c.parts.some(p => p.props.sym === 'ldr') },
+      { text: 'Placez-la en série entre R1 et la LED : supprimez le fil entre R1 et l\'anode (A) de la LED, puis passez par la photorésistance. Avec 10 kΩ (lumière faible), la LED reste éteinte.', help: 'Touchez le fil puis « Supprimer ». La résistance de 10 kΩ ne laisse passer qu\'environ 0,7 mA : trop peu pour allumer la LED.', done: c => inline(c, 'ldr', lab(c, 'R1', '2'), pin(c, 'led', 'A')) && !linked(c, lab(c, 'R1', '2'), pin(c, 'led', 'A')) },
+      { text: 'Simulez la pleine lumière : réglez la photorésistance à 1 kΩ. La LED s\'allume.', help: 'Double-touchez la photorésistance pour changer sa valeur. Sous pleine lumière, une LDR tombe à quelques centaines d\'ohms ou quelques kilo-ohms.', done: c => inline(c, 'ldr', lab(c, 'R1', '2'), pin(c, 'led', 'A')) && (lit(ledMa(c, false)) || ldrOhms(c) >= 5e5) },
+      { text: 'Simulez la nuit : réglez-la à 1 MΩ. La LED s\'éteint.', help: 'Dans le noir, une LDR monte à plusieurs centaines de kilo-ohms, voire plusieurs mégohms.', done: c => inline(c, 'ldr', lab(c, 'R1', '2'), pin(c, 'led', 'A')) && ldrOhms(c) >= 5e5 && ledMa(c, false) < 0.1 },
+    ],
+    quiz: { q: 'Quand la lumière sur une photorésistance augmente, sa résistance…', options: ['diminue', 'augmente', 'ne change pas'], answer: 0, why: 'Dans une LDR, la lumière libère des charges dans le matériau : il conduit mieux, donc sa résistance baisse (de plusieurs mégohms dans le noir à quelques centaines d\'ohms en pleine lumière). Avec un transistor, ce montage sert de détecteur de nuit ou d\'éclairage automatique.' },
   },
 ];
 
