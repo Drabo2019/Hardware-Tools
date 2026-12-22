@@ -427,6 +427,18 @@ dc = connect(connect(connect(connect(dc, `${U}.1`, 'C1.1'), 'C1.2', 'GND1.G'), '
 const dr = simulate(dc), iBat = dr.sol.iSrc.VCC1, iLoad = dr.sol.iElem.R1;
 assert.ok(Math.abs(iLoad - 0.492) < 0.01 && iBat > 0.24 && iBat < 0.29, `découpage : pile ${iBat} A, charge ${iLoad} A`);
 
+// 42. Portes logiques : 74HC00 alimenté et découplé, NON-ET puis ET fabriqué avec deux portes
+const gtM = get('gates'); let gt = gtM.start(); step(gtM, gt, 0);
+const ic = addCat(gt, '74HC00', [1100, 500]); gt = ic.x; step(gtM, gt, 1); const G = ic.l; // broches : 1 1A, 2 1B, 3 1Y, 4 2A, 5 2B, 6 2Y, 7 GND, 14 VCC
+gt = addPart(gt, 'capacitor', 'C1', { capacitance: '100n' });
+for (const [a, b] of [['VCC1.+', `${G}.14`], [`${G}.7`, 'GND1.G'], [`${G}.14`, 'C1.1'], ['C1.2', 'GND1.G']]) gt = connect(gt, a, b); step(gtM, gt, 2);
+const s1 = addCat(gt, 'SW-TOGGLE', [500, 200]), s2 = addCat(s1.x, 'SW-TOGGLE', [500, 900]); gt = s2.x;
+for (const [sw, pin] of [[s1.l, 1], [s2.l, 2]] as const) gt = connect(connect(connect(gt, `${sw}.2`, `${G}.${pin}`), `${sw}.1`, 'GND1.G'), `${sw}.3`, 'VCC1.+');
+const nand = connect(gt, `${G}.3`, 'R1.1'); step(gtM, nand, 3);
+assert.ok(ledMa(nand, false) > 5 && ledMa(nand, false) < 10, `porte ${ledMa(nand, false)} mA`);
+let and = connect(connect(gt, `${G}.3`, `${G}.4`), `${G}.3`, `${G}.5`); and = connect(and, `${G}.6`, 'R1.1'); step(gtM, and, 4);
+assert.ok(ledMa(and, false) < 0.01);
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');

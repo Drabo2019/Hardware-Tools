@@ -170,6 +170,25 @@ const buckStage = (c: Circuit) => buckFed(c) && inline(c, 'ind', buck(c, 'OUT'),
   && c.parts.some(p => p.props.sym === 'sch' && linked(c, [[p], ['1']], gnd(c)) && linked(c, [[p], ['2']], buck(c, 'OUT')));
 const loadVolts = (c: Circuit) => { const r = c.parts.find(p => p.label === 'R1'); try { return r ? simulate(c).pinV[`${r.id}.1`] ?? NaN : NaN; } catch { return NaN; } };
 const buckSet = (c: Circuit) => buckStage(c) && !linked(c, buck(c, 'FB'), lab(c, 'R1', '1')) && Math.abs(loadVolts(c) - 5) < 0.2;
+// broches (par leur nom : 1A, 1Y, VCC…) du 74HC00
+const nandIc = (c: Circuit, ...names: string[]): [Part[], string[]] => { const p = c.parts.filter(q => q.props.pn === '74HC00'); return [p, p.flatMap(q => names.map(n => String(q.props.pins.split('|').indexOf(n) + 1)))]; };
+const chipPowered = (c: Circuit) => linked(c, plus(c), nandIc(c, 'VCC')) && linked(c, gnd(c), nandIc(c, 'GND')) && between(c, 'capacitor', nandIc(c, 'VCC'), gnd(c));
+// deux interrupteurs inverseurs, communs sur 1A et 1B ; la broche « name » doit valoir f(1A, 1B) dans les quatre positions
+const truth = (c: Circuit, name: string, f: (a: boolean, b: boolean) => boolean) => {
+  const sw = c.parts.filter(isSpdt), u = c.parts.find(p => p.props.pn === '74HC00');
+  if (sw.length !== 2 || !u || !['1A', '1B'].every(n => linked(c, [sw, ['2']], nandIc(c, n))) || linked(c, nandIc(c, '1A'), nandIc(c, '1B'))) return false;
+  const pin = (n: string) => `${u.id}.${u.props.pins.split('|').indexOf(n) + 1}`, seen = new Set<string>();
+  try {
+    for (const k of [0, 1, 2, 3]) {
+      const pinV = simulate({ ...c, parts: c.parts.map(p => isSpdt(p) ? { ...p, props: { ...p.props, pos: (p.id === sw[0].id ? k & 1 : k & 2) ? '2' : '1' } } : p) }).pinV;
+      const a = pinV[pin('1A')] > 2.5, b = pinV[pin('1B')] > 2.5;
+      if (pinV[pin(name)] > 2.5 !== f(a, b)) return false;
+      seen.add(`${a}${b}`);
+    }
+  } catch { return false; }
+  return seen.size === 4;
+};
+const nandWired = (c: Circuit) => chipPowered(c) && truth(c, '1Y', (a, b) => !(a && b)) && (linked(c, nandIc(c, '1Y'), lab(c, 'R1', '1')) || linked(c, nandIc(c, '2Y'), lab(c, 'R1', '1')));
 // valeur (ohms) de la photorésistance du catalogue
 const ldrOhms = (c: Circuit) => parseValue(c.parts.find(p => p.props.sym === 'ldr')?.props.value);
 // idem pour la thermistance CTN
@@ -676,6 +695,19 @@ export const MISSIONS: Mission[] = [
       { text: 'Ajoutez les condensateurs : 100 µF entre VIN et la masse, 220 µF entre la sortie (côté R1) et la masse.', help: 'En CEM, la boucle condensateur d\'entrée, circuit, diode doit être la plus courte possible : le courant y est coupé 150 000 fois par seconde. Éloignez le fil de FB de la bobine.', done: c => buckSet(c) && between(c, 'capacitor', buck(c, 'VIN'), gnd(c)) && between(c, 'capacitor', lab(c, 'R1', '1'), gnd(c)) },
     ],
     quiz: { q: 'Pourquoi un régulateur à découpage chauffe-t-il beaucoup moins qu\'un 7805 pour passer de 12 V à 5 V ?', options: ['il coupe et rétablit le courant au lieu de brûler la différence', 'il a un plus gros boîtier', 'il diminue le courant demandé par l\'appareil'], answer: 0, why: 'Son interrupteur est soit ouvert, soit fermé : il dissipe peu, et la bobine lisse le résultat. Ici l\'appareil prend 0,5 A sous 5 V, mais la pile ne fournit qu\'environ 0,26 A sous 12 V, contre plus de 0,5 A avec un 7805. Le prix à payer : plus de composants et des parasites, à filtrer (ferrite, condensateurs, boucles courtes).' },
+  },
+  {
+    id: 'gates', title: TITLES.gates, goal: 'Découvrez les portes logiques : la sortie dépend d\'une règle simple appliquée aux entrées. Avec des NON-ET, on fabrique aussi un ET.', view: 'schematic',
+    start: () => build('Mission : les portes logiques', 'La LED et sa résistance attendent une commande. Deux interrupteurs vont donner les entrées (0 ou 1) d\'un circuit 74HC00, qui contient quatre portes NON-ET.',
+      [['battery', 'VCC1', '5V', 0, 700], ['resistor', 'R1', '330', 1900, 400], ['led', 'LED1', 'Red', 2400, 400], ['ground', 'GND1', '', 2600, 1300]],
+      [['R1.2', 'LED1.A'], ['LED1.K', 'GND1.G'], ['VCC1.-', 'GND1.G', [0, 1300]]]),
+    steps: [
+      { text: 'Ajoutez un circuit 74HC00 depuis le catalogue (cherchez « 74HC00 »).', help: 'Le tiroir « ＋ pièces » ouvre le catalogue. Chaque porte a deux entrées (1A, 1B) et une sortie (1Y).', done: c => c.parts.some(p => p.props.pn === '74HC00') },
+      { text: 'Alimentez-le : VCC à la pile +, GND à la masse, et 100 nF entre VCC et la masse.', help: 'En CEM, chaque circuit logique a son condensateur de découplage de 100 nF, soudé au plus près de VCC et GND : il fournit les pointes de courant à chaque changement d\'état.', done: chipPowered },
+      { text: 'Ajoutez deux interrupteurs (« SW-TOGGLE ») : COM sur 1A et 1B, un contact à la pile +, l\'autre à la masse. Reliez 1Y à R1.', help: 'Lancez la simulation et touchez les interrupteurs : la LED ne s\'éteint que si les deux entrées sont à 1. C\'est le NON-ET (NAND).', done: nandWired },
+      { text: 'Fabriquez un ET : reliez 1Y à 2A et 2B, puis R1 à 2Y au lieu de 1Y.', help: 'Une porte NON-ET dont les deux entrées sont reliées inverse le signal. NON-ET puis inversion donne ET : la LED ne s\'allume que si les deux interrupteurs sont à 1.', done: c => nandWired(c) && linked(c, nandIc(c, '1Y'), nandIc(c, '2A')) && linked(c, nandIc(c, '1Y'), nandIc(c, '2B')) && linked(c, nandIc(c, '2Y'), lab(c, 'R1', '1')) && !linked(c, nandIc(c, '1Y'), lab(c, 'R1', '1')) && truth(c, '2Y', (a, b) => a && b) },
+    ],
+    quiz: { q: 'Que faire des entrées des portes inutilisées d\'un circuit CMOS ?', options: ['les relier à la masse ou à VCC', 'les laisser en l\'air', 'les relier à une sortie inutilisée d\'une autre pile'], answer: 0, why: 'Une entrée CMOS en l\'air capte les parasites et bascule au hasard : le circuit consomme davantage et perturbe ses voisins. On la fixe à la masse ou à VCC. Le simulateur, lui, la lit comme un 0 : ne vous y fiez pas sur une vraie carte.' },
   },
   {
     id: 'ldr', title: TITLES.ldr, goal: 'Découvrez la photorésistance (LDR) : sa résistance baisse quand la lumière augmente. Elle commande ici la LED, qui s\'allume en pleine lumière.', view: 'schematic',
