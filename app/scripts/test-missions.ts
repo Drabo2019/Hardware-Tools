@@ -270,6 +270,15 @@ ld = unwire(ld, 'R1', 'LED1'); ld = connect(connect(ld, 'R1.2', qLdr + '.1'), qL
 const setLdr = (c: Circuit, v: string): Circuit => ({ ...c, parts: c.parts.map(p => p.label === qLdr ? { ...p, props: { ...p.props, value: v } } : p) });
 ld = setLdr(ld, '1k'); step(ldM, ld, 3); ld = setLdr(ld, '1M'); step(ldM, ld, 4);
 
+// 29. Fusible : en série sur le fil positif, calibre choisi près du courant normal (FUSE et PTC-RESETTABLE)
+for (const id of ['FUSE', 'PTC-RESETTABLE']) {
+  const fM = get('fuse'); let f = fM.start(); step(fM, f, 0);
+  f = makePart(f, allCat.find(p => p.id === id)!, [600, 400]); step(fM, f, 1); const qf = f.parts.find(p => p.props.sym === 'fuse')!.label;
+  f = unwire(f, 'VCC1', 'R1'); f = connect(connect(f, 'VCC1.+', qf + '.1'), qf + '.2', 'R1.1'); step(fM, f, 2); assert.ok(ledMa(f, false) > 3, 'LED allumée avec le fusible');
+  const rate = (v: string): Circuit => ({ ...f, parts: f.parts.map(p => p.label === qf ? { ...p, props: { ...p.props, value: v } } : p) });
+  step(fM, rate('1A'), 2); step(fM, rate('100mA'), 3); step(fM, rate('20mA'), 2);
+}
+
 // le départ d'une mission ne modifie pas l'exemple partagé
 const s = btn.start(); s.parts[0].props.voltage = '1V';
 assert.equal(btn.start().parts[0].props.voltage, '9V');

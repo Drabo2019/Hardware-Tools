@@ -134,6 +134,8 @@ const afterRelease = (() => { const known = new WeakMap<Circuit, [number, number
   known.set(c, v); return v; }; })();
 // valeur (ohms) de la photorésistance du catalogue
 const ldrOhms = (c: Circuit) => parseValue(c.parts.find(p => p.props.sym === 'ldr')?.props.value);
+// calibre (ampères) du fusible du catalogue
+const fuseAmps = (c: Circuit) => parseValue(c.parts.find(p => p.props.sym === 'fuse')?.props.value);
 const volts = (c: Circuit) => parseValue(of(c, 'battery')[0]?.props.voltage);
 
 // ---------- Missions de programmation : on fait tourner le programme et on regarde ce qu'il fait. ----------
@@ -510,6 +512,16 @@ export const MISSIONS: Mission[] = [
       { text: 'Simulez la nuit : réglez-la à 1 MΩ. La LED s\'éteint.', help: 'Dans le noir, une LDR monte à plusieurs centaines de kilo-ohms, voire plusieurs mégohms.', done: c => inline(c, 'ldr', lab(c, 'R1', '2'), pin(c, 'led', 'A')) && ldrOhms(c) >= 5e5 && ledMa(c, false) < 0.1 },
     ],
     quiz: { q: 'Quand la lumière sur une photorésistance augmente, sa résistance…', options: ['diminue', 'augmente', 'ne change pas'], answer: 0, why: 'Dans une LDR, la lumière libère des charges dans le matériau : il conduit mieux, donc sa résistance baisse (de plusieurs mégohms dans le noir à quelques centaines d\'ohms en pleine lumière). Avec un transistor, ce montage sert de détecteur de nuit ou d\'éclairage automatique.' },
+  },
+  {
+    id: 'fuse', title: TITLES.fuse, goal: 'Découvrez le fusible : un maillon faible volontaire qui protège le montage. Tout est dans le choix du calibre : juste au-dessus du courant normal.', view: 'schematic',
+    start: from('Mission : le fusible', 'La LED est allumée sous 9 V, avec environ 15 mA. Un fusible du catalogue va protéger le montage.'),
+    steps: [
+      { text: 'Ajoutez un fusible depuis le catalogue (cherchez « FUSE »).', help: 'Le tiroir « ＋ pièces » ouvre le catalogue ; il a deux broches, sans polarité. Sa valeur est son calibre : le courant au-delà duquel il fond. « PTC-RESETTABLE » (fusible réarmable) convient aussi.', done: c => c.parts.some(p => p.props.sym === 'fuse') },
+      { text: 'Placez-le en série sur le fil positif : supprimez le fil entre la pile (+) et R1, puis reliez pile + → fusible → R1. La LED reste allumée.', help: 'Touchez le fil puis « Supprimer ». Le fusible se met toujours en série, du côté de la source : il protège tout ce qui est après lui. Il est conçu pour avoir une résistance presque nulle.', done: c => inline(c, 'fuse', plus(c), lab(c, 'R1', '1')) && !linked(c, plus(c), lab(c, 'R1', '1')) && lit(ledMa(c, false)) },
+      { text: 'Choisissez le calibre : entre 30 mA et 200 mA, soit environ 2 à 10 fois le courant normal de la LED.', help: 'Le fusible de 1 A proposé par défaut protégerait les fils, mais laisserait passer 60 fois le courant normal : la LED grillerait bien avant. Trop petit, il fondrait à chaque allumage.', done: c => inline(c, 'fuse', plus(c), lab(c, 'R1', '1')) && fuseAmps(c) >= 0.03 && fuseAmps(c) <= 0.2 },
+    ],
+    quiz: { q: 'Un fusible de 1 A est placé dans un montage qui consomme normalement 15 mA. Protège-t-il bien la LED ?', options: ['mal : un défaut de 500 mA ne le ferait pas fondre', 'bien : plus il est gros, mieux c\'est', 'oui, mais seulement s\'il est réarmable'], answer: 0, why: 'Un fusible protège contre un courant trop fort, pas contre « un courant ». Il doit fondre avant que le montage ne souffre : son calibre se choisit juste au-dessus du courant normal, avec une marge pour les pointes de démarrage. Un fusible trop gros ne protège plus que les fils d\'alimentation.' },
   },
 ];
 
