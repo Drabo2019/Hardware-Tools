@@ -14,16 +14,12 @@ for (const m of MISSIONS) {
 
 // 1. de zéro
 const led = get('led'); let c: Circuit = led.start(); const at = (n: number) => assert.equal(progress(led, c), n, `LED étape ${n}`);
-c = addPart(c, 'battery', 'VCC1', { voltage: '9V' }); at(1);
-c = addPart(c, 'resistor', 'R1', { resistance: '1k' }); at(2);
-c = addPart(c, 'led', 'LED1', { color: 'Red' }); at(3);
-c = addPart(c, 'ground', 'GND1'); at(4);
-c = connect(c, 'VCC1.-', 'GND1.G'); at(5);
-c = connect(c, 'VCC1.+', 'R1.1'); at(6);
-c = connect(c, 'R1.2', 'LED1.A'); at(7);
-c = connect(c, 'LED1.K', 'GND1.G'); at(9);
+c = connect(c, 'VCC1.-', 'GND1.G'); at(1);
+c = connect(c, 'VCC1.+', 'R1.1'); at(2);
+c = connect(c, 'R1.2', 'LED1.A'); at(3);
+c = connect(c, 'LED1.K', 'GND1.G'); at(5);
 // court-circuit de la résistance : la LED grillerait, l'étape finale refuse
-assert.equal(progress(led, connect(c, 'R1.1', 'R1.2')), 8);
+assert.equal(progress(led, connect(c, 'R1.1', 'R1.2')), 4);
 
 // 2. bouton en série
 const btn = get('button'); let b = btn.start();
