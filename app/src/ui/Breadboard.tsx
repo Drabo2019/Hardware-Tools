@@ -1,4 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { MissionCtx } from './missionContext';
+import { nextWire, target } from '../core/guide';
 import { flip, isSpdt, makePart, type CatPart } from '../core/catalog';
 import CatalogPicker from './CatalogPicker';
 import type { Circuit, Part, Wire } from '../core/circuit';
@@ -108,7 +110,9 @@ export default function Breadboard({ t, lang, circuit, setCircuit, openProject, 
   const selPart = sel?.k === 'part' ? circuit.parts.find(p => p.id === sel.id) : undefined; const sd = selPart && LIB[selPart.type];
   const selWire = sel?.k === 'wire' ? circuit.wires.find(w => w.id === sel.id) : undefined;
   const loose = () => { const l = loosePins(circuit); return l.length ? [`${t.step_pins} ${l.slice(0, 6).join(', ')}${l.length > 6 ? '…' : ''}`] : []; };
-  const check = () => { const m = compare(circuit); setMsgs(m.length ? m : [t.bb_ok, ...loose()]); };
+  const mission = useContext(MissionCtx)?.id;
+  const guide = !unplaced ? nextWire(circuit, mission) : null;
+  const check = () => { const m = compare(target(circuit, mission)); setMsgs(m.length ? m : [t.bb_ok, ...loose()]); };
   const bw = Math.max((COLS - 1) * 100 + 560, B.ir ? 7100 : B.sa ? 5900 : B.gen ? 4300 : anyInst ? 3460 : 0); // les cartes élargissent la vue vers la gauche (et vers le bas pour les plus longues)
   const mods = circuit.parts.filter(p => isModule(p) && p.views.breadboard).flatMap(partPins);
   const left = Math.min(-260, ...mods.map(q => q.x - 260)), low = Math.max(1850, ...mods.map(q => q.y + 150));
@@ -117,8 +121,10 @@ export default function Breadboard({ t, lang, circuit, setCircuit, openProject, 
   const canRotate = !!selPart?.views.breadboard && !isModule(selPart) && selPart.type !== 'ground' && selPart.type !== 'button' && selPart.type !== 'relay' && sd?.kind !== 'T';
   const rotate = () => { if (selPart && canRotate) patch(selPart.id, p => ({ ...p, views: { ...p.views, breadboard: { ...p.views.breadboard!, rot: p.views.breadboard!.rot ? 0 : sd!.kind === 'X' || sd!.kind === 'Q' || (sd!.kind === 'P' && Object.keys(sd!.pins).length >= 3) ? 180 : 90 } } })); };
   const place = () => { const r = autoPlace(circuit); commit(r.circuit); if (r.warnings.length) setMsgs(r.warnings); };
-  const wire = () => { const r = autoWire(circuit); commit(r.circuit); setMsgs(r.warnings.length ? r.warnings : [t.bb_wired, ...loose()]); };
+  const wire = () => { const pl = autoPlace(circuit), r = autoWire(target(pl.circuit, mission)), w = [...pl.warnings, ...r.warnings], l = loose(); const added = r.circuit.wires.filter(q => q.view === 'breadboard' && !circuit.wires.some(o => o.id === q.id));
+    let id = pl.circuit.nextId; commit({ ...pl.circuit, nextId: id + added.length, wires: [...pl.circuit.wires, ...added.map(q => ({ ...q, id: id++, gen: mission ? undefined : q.gen }))] }); setMsgs(w.length ? w : added.length ? [t.bb_wired, ...l] : l.length ? [t.bb_nowire, ...l] : [t.bb_ok]); };
   useKeys({ del, undo: back, rotate });
+  const msgBox = useRef<HTMLDivElement>(null); useEffect(() => { msgBox.current?.scrollIntoView({ block: 'nearest' }); }, [msgs]); // la réponse d'un bouton doit se voir
 
   // ─ fils : couleur (choisie ou automatique) et couloir de passage ─
   const jumpers = useMemo(() => {
@@ -253,12 +259,15 @@ export default function Breadboard({ t, lang, circuit, setCircuit, openProject, 
           <path d={d} fill="none" stroke={s ? 'var(--primary)' : 'rgba(0,0,0,.55)'} strokeWidth={s ? 34 : 26} strokeLinecap="round" strokeLinejoin="round" />
           <path d={d} fill="none" stroke={col} strokeWidth={19} strokeLinecap="round" strokeLinejoin="round" /><path d={d} fill="none" stroke="#fff" opacity={0.32} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" transform="translate(-3 -4)" />
           {[a, b].map((q, i) => <g key={i}><rect x={q[0] - 17} y={q[1] - 17} width={34} height={34} rx={8} fill="#111" stroke={col} strokeWidth={6} /><circle cx={q[0]} cy={q[1]} r={7} fill="#9ba1ab" /></g>)}</g>; })}
+      {guide?.holes.map(h => { const [x2, y2] = holeXY(h); return <circle key={h} cx={x2} cy={y2} r={44} fill="none" stroke="var(--primary)" strokeWidth={14} pointerEvents="none"><animate attributeName="r" values="34;62;34" dur="1.2s" repeatCount="indefinite" /></circle>; })}
       {B.gen && B.genHole && <Cable from={JACK.gen} to={holeXY(B.genHole)} color="#2fa84f" onClear={() => setB({ genHole: undefined })} />}
       {visibleProbes.map(k => { const h = probeHole(k); return h ? <Cable key={k} from={jackOf[k]} to={holeXY(h)} color={cableCol[k]} onClear={() => setB({ [k]: undefined })} /> : null; })}
     </svg>
     {zm.bar(t)}
     {panel && <Analysis lang={lang} circuit={circuit} B={B} setB={setB} sc={scope} emc={emc} nl={nlRun} tab={tab} setTab={setTab} big={big} setBig={setBig} onClose={() => setPanel(false)} pick={() => setProbing('nf')} on={on} heat={heat} onProp={(id, k, v) => patch(id, p => ({ ...p, props: { ...p.props, [k]: v } }))} />}</div>
     <aside className="right">
+    {guide && <div className="card next" role="status"><p>👉 {t.bb_next.replace('{a}', `${holeLabel(guide.holes[0])} (${guide.pins[0]})`).replace('{b}', `${holeLabel(guide.holes[1])} (${guide.pins[1]})`)}</p><button className="p" onClick={() => commit(guide.circuit)}>{t.bb_do}</button></div>}
+    {msgs && <div ref={msgBox} className="card" role="status">{msgs.map((m, i) => <p key={i} className={m === t.bb_ok || m === t.bb_wired ? '' : 'warn'} style={{ margin: '2px 0' }}>{m === t.bb_ok || m === t.bb_wired ? '✓ ' : '⚠ '}{tr(m)}</p>)}</div>}
     <NextStep t={t} circuit={circuit} view="breadboard" run={a => a === 'sim' ? setOn(true) : a === 'place' ? place() : wire()} />
     {anyInst && <div className="card inst"><strong>{x.inst_title}</strong>
       {B.psu && <label>{x.inst_psu} · {bat?.label ?? '—'}{bat ? <input aria-label={x.inst_psu} value={bat.props.voltage ?? ''} onChange={e => patch(bat.id, p => ({ ...p, props: { ...p.props, voltage: e.target.value } }))} /> : <span className="hint"> {x.inst_nobat}</span>}</label>}
@@ -290,7 +299,6 @@ export default function Breadboard({ t, lang, circuit, setCircuit, openProject, 
     {selWire && <div className="card"><div className="row" style={{ marginBottom: 6 }}><strong style={{ flex: 1 }}>{x.wire_color}</strong><button onClick={del}>🗑 {t.ed_delete}</button></div>
       <ColorPicker x={x} swatches={WIRE_COLORS} value={jumpers.find(j => j.w.id === selWire.id)?.col ?? '#f08a24'} onChange={c => commit({ ...circuit, wires: circuit.wires.map(w => w.id === selWire.id ? { ...w, color: c } : w) })} />
       {selWire.color && <button style={{ marginTop: 6 }} onClick={() => commit({ ...circuit, wires: circuit.wires.map(w => w.id === selWire.id ? { ...w, color: undefined } : w) })}>↺ {x.col_auto}</button>}</div>}
-    {msgs && <div className="card" role="status">{msgs.map((m, i) => <p key={i} className={m === t.bb_ok || m === t.bb_wired ? '' : 'warn'} style={{ margin: '2px 0' }}>{m === t.bb_ok || m === t.bb_wired ? '✓ ' : '⚠ '}{tr(m)}</p>)}</div>}
     {on && res && <div className="card" role="status">{circuit.parts.some(p => p.type === 'button') && <p style={{ margin: '0 0 6px' }}>{t.sim_press}</p>}{circuit.parts.filter(p => p.type === 'potentiometer').map(q => <Knob key={q.id} p={q} turn={pos => setCircuit({ ...circuit, parts: circuit.parts.map(p => p.id === q.id ? { ...p, props: { ...p.props, pos } } : p) })} />)}{res.warnings.map((w, i) => <p key={i} className="warn">⚠ {tr(w)}</p>)}<p style={{ margin: 0 }}>{Object.entries(res.sol.iElem).map(([k, i]) => `${k}: ${fmt(Math.abs(i), 'A')}`).join(' · ')}</p></div>}
     {!sel && <Project t={t} circuit={circuit} setCircuit={setCircuit} />}
     <p className="hint">{sub === 'cu' ? L('Plaque cuivrée : chaque plot est isolé, il faut un fil pour relier deux pattes ; les rails − forment le plan de masse. Le même montage doit fonctionner comme sur la plaque à bandes : la différence est en CEM (boutons « Carte CEM » et « Analyse »).', 'Copper board: every pad is isolated, so two legs need a wire to be joined; the − rails form the ground plane. The same circuit must work as on the strip breadboard: the difference is in EMC (the “EMC map” and “Analysis” buttons).') : t.bb_note}</p>

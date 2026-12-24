@@ -128,7 +128,8 @@ export default function App() {
   };
   const startMission = async (id: string) => {
     const m = (await import('./core/missions')).MISSIONS.find(x => x.id === id); if (!m) return; const { localStart } = await import('./core/missionsL');
-    setReport([]); setError(''); load(localStart(m.start(), m.id, lang), m.id); setView(m.view);
+    setReport([]); setError(''); const c = localStart(m.start(), m.id, lang); load(c, m.id);
+    if (!(view === 'breadboard' && m.view === 'schematic' && !c.wires.length)) setView(m.view); // montage à câbler de zéro : faisable sur la plaque, on y reste
   };
   // boutons du Guide : ouvrir un montage, une mission, un projet ou un salon
   const openGuide = (kind: 'example' | 'mission' | 'project' | 'breadboard' | 'learn', id = '') => {

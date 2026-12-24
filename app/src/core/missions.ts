@@ -15,7 +15,7 @@ import { buzzing, optoOf } from '../sim/discrete';
 import { isSpdt } from './catalog';
 
 export interface MStep { text: string; help?: string; done: (c: Circuit) => boolean }
-export interface Mission {
+export interface Mission { links?: [string, string][]; 
   id: string; title: string; goal: string; view: View; start: () => Circuit; steps: MStep[];
   quiz: { q: string; options: string[]; answer: number; why: string };
 }
@@ -365,7 +365,7 @@ const waters = once(c => {
 
 export const MISSIONS: Mission[] = [
   {
-    id: 'led', title: TITLES.led, goal: 'Les pièces sont posées : reliez-les pour réaliser le premier circuit de tout électronicien.', view: 'schematic',
+    id: 'led', links: [['VCC1.-', 'GND1.G'], ['VCC1.+', 'R1.1'], ['R1.2', 'LED1.A'], ['LED1.K', 'GND1.G']], title: TITLES.led, goal: 'Les pièces sont posées : reliez-les pour réaliser le premier circuit de tout électronicien.', view: 'schematic',
     start: () => build('Mission : allumer une LED', 'Pile 9 V, résistance 1 kΩ, LED et masse sont posées. Il reste à les relier.', [
       ['battery', 'VCC1', '9V', 0, 400], ['resistor', 'R1', '1k', 400, 200], ['led', 'LED1', 'Red', 1000, 200], ['ground', 'GND1', '', 1200, 700],
     ], []),
